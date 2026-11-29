@@ -77,7 +77,7 @@ for i, (category_slug, category, _) in enumerate(categories):
         for line_index, line in enumerate(title_lines):
             text(42,755-line_index*31,line,26,black,bold)
 
-        image_bottom = 171
+        image_bottom = 155
         image_height = 735 - (len(title_lines) - 1) * 31 - image_bottom
         approval = product.get('approved_image')
         pdf.setFillColor(HexColor('#EFF1F3'))
@@ -86,14 +86,6 @@ for i, (category_slug, category, _) in enumerate(categories):
             with Image.open(assets/approval['asset']) as image:
                 pdf.drawImage(jpeg(image), 42,image_bottom,available_width,image_height,
                               preserveAspectRatio=True, mask='auto')
-            caption = approval['label']
-            if approval.get('source'):
-                caption += ' / ' + approval['credit'] + ' / ' + approval['licence']
-            caption_lines = simpleSplit(caption, regular, 9, available_width)
-            for line_index, line in enumerate(caption_lines):
-                text(42,154-line_index*11,line,9,gray)
-            if approval.get('source'):
-                pdf.linkURL(approval['source'], (42,150-len(caption_lines)*11,width-42,165))
         else:
             text(57,image_bottom+image_height/2,'Image pending',11,gray)
         for line_index, line in enumerate(simpleSplit(product['desc'], regular, 12, available_width)):

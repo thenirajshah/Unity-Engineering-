@@ -79,15 +79,6 @@ def pic(p, style='', eager=False, variant='primary',
     priority = 'fetchpriority="high"' if eager else 'loading="lazy"'
     return f'<img class="{style}" src="{e(asset)}"{source_set} alt="{e(approval["label"])} of {e(p["title"])}" width="{width}" height="{height}" {priority} decoding="async">'
 
-def image_caption(p):
-    approval = p.get('approved_image')
-    if not approval:
-        return ''
-    credit = ''
-    if approval.get('source'):
-        credit = f' · <a href="{e(approval["source"])}">{e(approval["credit"])}</a> ({e(approval["licence"])})'
-    return e(approval['label']) + credit
-
 def industry_cards(heading='h3'):
     by_slug = {c[0]: i for i, c in enumerate(CATEGORIES)}
     return '<div class="industry-grid">' + ''.join(
@@ -196,8 +187,11 @@ def category_cards():
         for i,c in enumerate(CATEGORIES)) + '</div>'
 
 def product_gallery(p):
-    caption = image_caption(p)
-    primary = image(p)
+    approval = p['approved_image']
+    full = approval.get('full')
+    primary = '/assets/' + full['asset'] if full else image(p)
+    photo = pic(p, eager=True, variant='full' if full else 'primary')
+    figure_class = 'product-image product-image--landscape' if full else 'product-image'
     variants = [('Full equipment', primary)]
     if p['approved_image'].get('detail'):
         variants.append(('Component detail', '/assets/' + p['approved_image']['detail']))
@@ -207,11 +201,11 @@ def product_gallery(p):
             f'<button type="button" data-gallery-src="{e(path)}" aria-pressed="{str(i == 0).lower()}">{e(label)}</button>'
             for i, (label, path) in enumerate(variants)
         ) + '</div>'
-    return f'''<figure class="product-image" id="product-photos" data-product-gallery>
-<a class="product-image-link" href="{e(primary)}" aria-label="Zoom equipment image">{pic(p, eager=True)}<span aria-hidden="true">+</span></a>
+    return f'''<figure class="{figure_class}" id="product-photos" data-product-gallery>
+<a class="product-image-link" href="{e(primary)}" aria-label="Zoom equipment image">{photo}<span aria-hidden="true">+</span></a>
 {thumbs}
 <dialog class="image-dialog" aria-label="Equipment image"><form method="dialog"><button class="btn outline" type="submit">Close image</button></form>
-<img width="{p['approved_image']['width']}" height="{p['approved_image']['height']}" alt="" hidden></dialog><figcaption>{caption}</figcaption></figure>'''
+<img width="{(full or approval)['width']}" height="{(full or approval)['height']}" alt="" hidden></dialog></figure>'''
 
 def contact_block():
     return f'''<div class="contact-cols"><div><h3>Visit</h3><address>{ADDRESS}</address>{button(MAP, "Open in Maps", "outline")}</div>
@@ -234,7 +228,7 @@ def build_home():
 <h1>Engineered for<br>precision.<br><em>Built for industry.</em></h1>
 <p class="lede">Custom process equipment for pharmaceutical, chemical and industrial applications, fabricated in Ankleshwar, Gujarat.</p>
 <div class="actions">{button('/products/', 'Explore equipment')}<a class="hero-enquiry" href="/equipment-lookbook/">Equipment lookbook <span class="arrow-up" aria-hidden="true"></span></a></div></div>
-<div class="hero-visual"><div class="hero-caption"><span>Limpet coil reactor</span><small>Concept visualisation</small></div></div></div></section>
+<div class="hero-visual"><div class="hero-caption"><span>Limpet coil reactor</span></div></div></div></section>
 <div class="hero-facts"><div class="shell statbar"><div><b>2006</b><span>Established</span></div><div><b>{len(PRODUCTS)}</b><span>Equipment entries</span></div><div class="stat-location"><span>Fabrication location</span>ANKLESHWAR GIDC, GUJARAT</div></div></div>'''
     about = f'''<div class="shell home-intro" data-reveal><div><p class="kicker">Unity Engineering</p><h2>Built around your process.</h2></div><div><p class="lede">We fabricate equipment for reaction, heat transfer, separation and batch processing. Operating conditions, materials and plant interfaces guide the configuration from the first enquiry.</p>{button('/about/', 'About Unity Engineering', 'outline')}</div></div>'''
     body = hero + '<section class="light intro-band">'+about+'</section>'
@@ -248,11 +242,11 @@ def build_home():
         ('Set acceptance criteria','Define inspection, testing and handover requirements before fabrication.'),
     ]
     process = f'''<div class="story process-story">
-<figure data-reveal><img src="/assets/fabrication/welding.webp" alt="Concept visualisation of metal components being welded" width="392" height="392" loading="lazy"><figcaption>Weld preparation and assembly · Concept visualisation</figcaption></figure>
+<figure data-reveal><img src="/assets/fabrication/welding.webp" alt="Concept visualisation of metal components being welded" width="392" height="392" loading="lazy"><figcaption>Weld preparation and assembly</figcaption></figure>
 <div>{process_sequence(stages)}{button('/engineering/','Explore engineering capabilities','outline')}</div></div>'''
     body += section('Manufacturing','From design basis to dispatch.',process,'light process-band',button('/manufacturing/','See fabrication workflow','outline'))
     proof = f'''<div class="story proof-story"><div><p class="kicker">Quality assurance</p><h2>Acceptance begins with the specification.</h2><p class="lede">Agree on the checks that matter for your equipment, from dimensional fit to finish, testing and handover records.</p>{button('/quality/','Explore the quality approach','outline')}</div>
-<figure data-reveal><img src="/assets/v3/inspection.webp" alt="Concept visualisation of a machined stainless steel tube sheet under inspection" width="1050" height="700" loading="lazy"><figcaption>Tube sheet inspection · Concept visualisation</figcaption></figure></div>'''
+<figure data-reveal><img src="/assets/v3/inspection.webp" alt="Concept visualisation of a machined stainless steel tube sheet under inspection" width="1050" height="700" loading="lazy"><figcaption>Tube sheet inspection</figcaption></figure></div>'''
     body += f'<section class="band assurance-band"><div class="shell">{proof}</div></section>'
     body += section('Gallery','A closer look at the equipment.',cards([selected[1],selected[2]]),'light gallery-feature',button('/gallery/','Open equipment gallery','outline'))
     body += '<section class="band light"><div class="shell">'+quote_banner()+contact_block()+'</div></section>'
@@ -268,7 +262,7 @@ def build_lookbook():
         title = e(p['title'])
         category = e(CATEGORIES[p['cat']][1])
         details.append(f'''<article class="lineup-detail" id="look-{e(p['kind'])}">
-<div class="lineup-photo">{pic(p, eager=i == 0, sizes=sizes)}<span class="lineup-credit">{image_caption(p)}</span></div>
+<div class="lineup-photo">{pic(p, eager=i == 0, sizes=sizes)}</div>
 <div class="lineup-copy"><p class="kicker">{category}</p><h2>{title}</h2>
 <p class="lineup-description">{e(p['desc'])}</p><dl>
 <div><dt>Application</dt><dd>{e(p['application'])}</dd></div>
@@ -280,7 +274,7 @@ def build_lookbook():
 <div class="lineup-heading"><h1 id="lookbook-title">Equipment lookbook</h1><a href="/products/">Full catalogue <i class="arrow-up" aria-hidden="true"></i></a></div>
 <div class="lineup-layout"><figure class="lineup-exhibit" hidden>
 <div class="lineup-stage" tabindex="0" role="group" aria-label="Equipment photographs. Use left and right arrow keys to browse."></div>
-<figcaption class="lineup-tools"><span class="lineup-credits"></span>
+<figcaption class="lineup-tools">
 <div class="lineup-controls"><span class="lineup-count" role="status" aria-atomic="true">
 <b>01</b> / {len(selection):02d}<span class="lineup-sr"></span></span>
 <button type="button" data-step="-1" aria-label="Previous equipment"><i aria-hidden="true"></i></button>
@@ -362,7 +356,7 @@ def build_information():
         photo, width, height = (('/assets/v3/inspection.webp', 1050, 700) if slug == 'quality' else (f'/assets/fabrication/{visual}.webp', 392, 392))
         content = f'''<div class="shell editorial-hero">{intro(label,heading,description)}
 <figure><img src="{photo}" alt="Concept depiction of {e(image_description.lower())}" width="{width}" height="{height}">
-<figcaption>{e(image_description)} · Concept visualisation</figcaption></figure></div>'''
+<figcaption>{e(image_description)}</figcaption></figure></div>'''
         overview = process_sequence(sections) if slug in ('manufacturing', 'engineering') else '<div class="process-list">'+''.join(f'<article data-reveal><h3>{e(h)}</h3><p>{e(t)}</p></article>' for h,t in sections)+'</div>'
         content += section(label,subject,overview,'light',button(action_path,action_label,'outline'))
         if slug == 'manufacturing':
@@ -378,7 +372,7 @@ def build_information():
         gallery_products = (p for p in PRODUCTS if p['cat'] == i)
         images = ''.join(
             f'<figure data-reveal><a href="{url(p)}">{pic(p)}</a>'
-            f'<figcaption><a href="{url(p)}">{e(p["title"])}</a><span>{image_caption(p)}</span></figcaption></figure>'
+            f'<figcaption><a href="{url(p)}">{e(p["title"])}</a></figcaption></figure>'
             for original in gallery_products
             for p in [{**original, 'approved_image': original.get('gallery_image', original['approved_image'])}]
         )

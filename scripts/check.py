@@ -82,8 +82,10 @@ for p in products:
     assert digest not in image_hashes, p['slug']
     image_hashes.add(digest)
     content = (out/'products'/p['slug']/'index.html').read_text()
-    assert f'/assets/{approved["asset"]}' in content
+    primary = approved.get('full', approved)
+    assert f'/assets/{primary["asset"]}' in content
     assert approved['label'] in content and 'Image pending' not in content
+    assert not re.search(r'<figcaption[^>]*>\s*'+re.escape(escape(approved['label'])), content), p['slug']
     assert 'Zoom equipment image' in content
     assert 'https://wa.me/919898828701?text=' in content
     for heading in ('Working principle','Industrial applications','Construction features','Material options','Technical specifications'):
@@ -102,7 +104,7 @@ assert len(pdf_pages) == len(products) + 1
 for p, pdf_page in zip(sorted(products, key=lambda product: product['cat']), pdf_pages[1:]):
     assert normalize(p['title']) in pdf_page, p['title']
     assert normalize(p['desc']) in pdf_page, p['slug']
-    assert p['approved_image']['label'] in pdf_page, p['slug']
+    assert p['approved_image']['label'] not in pdf_page, p['slug']
 assert not re.search(r'\b(capacity|sizing)\b', extracted, re.IGNORECASE)
 industry_titles = [industry[1] for industry in json.loads(Path('src/industries.json').read_text())]
 for path in ('index.html','industries/index.html'):

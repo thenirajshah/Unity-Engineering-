@@ -16,7 +16,7 @@ async function expectEquipment(page, i) {
   assert.equal(await page.locator('.lineup-index [aria-current]').textContent(), categories[p.cat][1]);
   assert.equal(await page.locator('.lineup-count b').innerText(), String(i + 1).padStart(2, '0'));
   assert.equal(await page.locator('.lineup-machine[data-slot="0"] img').getAttribute('src'), '/assets/' + p.approved_image.asset);
-  assert.equal(await page.locator('.lineup-credit:visible').innerText(), p.approved_image.label);
+  assert.equal(await page.locator('.lineup-machine[data-slot="0"] img').getAttribute('alt'), p.approved_image.label + ' of ' + p.title);
   assert.equal(await detail.getByRole('link', { name: 'View equipment' }).getAttribute('href'), '/products/' + p.slug + '/');
   assert.equal(await detail.getByRole('link', { name: 'Request quotation' }).getAttribute('href'), '/quotation/?equipment=' + p.slug);
 }

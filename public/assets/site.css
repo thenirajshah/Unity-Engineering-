@@ -103,7 +103,6 @@ h3 { font-size: clamp(1.27rem, 2.1vw, 1.85rem); letter-spacing: -.043em; }
 .hero-enquiry span, .category-arrow { color: var(--accent); }
 .hero-visual { position: relative; min-width: 0; }
 .hero-caption { position: absolute; left: 0; bottom: 1.2rem; border-left: 2px solid var(--orange); padding: .3rem .7rem; background: #101720db; font: 500 .74rem/1.5 var(--mono); text-transform: uppercase; }
-.hero-caption small { display: block; color: #c2ccd5; text-transform: none; }
 .hero-facts { background: var(--graphite); border-bottom: 1px solid #374654; }
 .statbar { display: grid; grid-template-columns: .65fr .75fr 1.6fr; }
 .statbar > div { display: flex; min-height: 84px; align-items: center; gap: .8rem; border-right: 1px solid var(--line); padding: .8rem clamp(.65rem, 2vw, 2rem); }
@@ -213,7 +212,6 @@ h3 { font-size: clamp(1.27rem, 2.1vw, 1.85rem); letter-spacing: -.043em; }
 .gallery-grid a:hover img, .gallery-grid a:focus-visible img { filter: brightness(1.05); }
 .gallery-grid img[src*="-v3.webp"] { background: #e4e9ea; }
 .gallery-grid figcaption > a { display: block; color: var(--ink); font-weight: 650; }
-.gallery-grid figcaption span { display: block; margin-top: .25rem; }
 .catalogue-download, .legal-copy { padding-bottom: 3rem; }
 .legal-copy section { max-width: 70ch; padding-block: 1.2rem; border-top: 1px solid var(--line); }
 .legal-copy h2 { font-size: clamp(1.3rem, 3vw, 2rem); }
@@ -248,6 +246,7 @@ dialog img { width: 100%; aspect-ratio: 1.6; object-fit: contain; margin-bottom:
 .product-image-link { display: block; position: relative; background: #e4e9ea; }
 .product-image-link span { position: absolute; bottom: .7rem; right: .7rem; display: grid; place-items: center; width: 42px; height: 42px; background: var(--graphite); color: white; font-size: 1.15rem; }
 .product-image-link img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.product-image--landscape .product-image-link img { aspect-ratio: 47 / 25; }
 .gallery-controls, .product-nav, .gallery-nav { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
 .gallery-controls { margin-top: .6rem; }
 .gallery-controls button, .gallery-nav a { min-height: 42px; padding: .45rem .67rem; background: #fff; color: var(--ink); border: 1px solid #7d8a95; text-decoration: none; font-size: .86rem; font-weight: 650; }

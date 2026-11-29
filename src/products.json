@@ -106,7 +106,7 @@
     "features": "Shell, tube bundle, tube sheets, channel heads and baffles as required.",
     "approved_image": {
       "asset": "equipment/shell-tube-heat-exchanger-v3.webp",
-      "label": "User-supplied concept image",
+      "label": "Concept illustration",
       "width": 1504,
       "height": 1504,
       "reference": "https://chatgpt.com/s/m_6b0aa3506b2c8191862501f7d516794b",
@@ -122,6 +122,11 @@
         "asset": "equipment/shell-tube-heat-exchanger-card.webp",
         "width": 624,
         "height": 459
+      },
+      "full": {
+        "asset": "equipment/shell-tube-heat-exchanger-wide.webp",
+        "width": 1504,
+        "height": 800
       }
     },
     "materials": "Select tube, shell and channel materials for their respective fluids and service conditions.",
@@ -138,7 +143,7 @@
     "cat": 1,
     "approved_image": {
       "asset": "equipment/box-type-heat-exchanger-v3.webp",
-      "label": "User-supplied concept image",
+      "label": "Concept illustration",
       "width": 1504,
       "height": 1504,
       "reference": "https://chatgpt.com/s/m_6b0a99d546f48191a2b13fecedd7df04",
@@ -165,7 +170,7 @@
     "features": "Process liquid inlet, vapour return and heating-service connections.",
     "approved_image": {
       "asset": "equipment/reboiler-v31.webp",
-      "label": "User-supplied concept image",
+      "label": "Concept illustration",
       "width": 1200,
       "height": 1200,
       "reference": "https://chatgpt.com/s/m_6b0b0254fca08191ad127760d5943738",
@@ -396,7 +401,7 @@
     "features": "Double-cone body, rotary coupling, drive and vacuum connection.",
     "approved_image": {
       "asset": "equipment/rotocone-vacuum-dryer-rcvd-v31.webp",
-      "label": "User-supplied concept image",
+      "label": "Concept illustration",
       "width": 1200,
       "height": 1200,
       "reference": "https://chatgpt.com/s/m_6b0ba8d7f73081918710b6a5c9c65f13",
