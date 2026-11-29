@@ -144,7 +144,7 @@ def page(path, title, summary, content, trail=(), structured=None):
     bread = ''
     if path not in ('/', '/404.html'):
         bread = f'<nav class="shell breadcrumb" aria-label="Breadcrumb">{links([("/", "Home"), *((href,e(name)) for href,name in trail)], "")}<span aria-current="page">{e(title)}</span></nav>'
-    preload = '<link rel="preload" as="image" href="/assets/v3/reactor-mobile.webp" media="(max-width: 700px)" fetchpriority="high">' if path == '/' else ''
+    preload = '<link rel="preload" as="image" href="/assets/v3/jacketed-reactor-mobile.webp" media="(max-width: 700px)" fetchpriority="high">' if path == '/' else ''
     document = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(label)}</title><meta name="description" content="{e(summary)}">
 <meta property="og:title" content="{e(label)}"><meta property="og:description" content="{e(summary)}"><meta property="og:type" content="website">
@@ -223,12 +223,12 @@ def process_sequence(stages):
 
 def build_home():
     hero = f'''<section class="hero">
-<picture class="hero-art"><source media="(max-width: 700px)" srcset="/assets/v3/reactor-mobile.webp"><img src="/assets/v3/reactor-hero.webp" srcset="/assets/v3/reactor-1080.webp 1080w, /assets/v3/reactor-hero.webp 1536w" sizes="(min-width: 1550px) 1162px, (min-width: 1140px) 75vw, 855px" width="1536" height="1024" alt="Concept visualisation of a stainless steel limpet coil reactor with an external half-pipe coil" fetchpriority="high"></picture>
+<picture class="hero-art"><source media="(max-width: 700px)" srcset="/assets/v3/jacketed-reactor-mobile.webp"><img src="/assets/v3/jacketed-reactor-hero.webp" srcset="/assets/v3/jacketed-reactor-1080.webp 1080w, /assets/v3/jacketed-reactor-hero.webp 1536w" sizes="(min-width: 1550px) 1162px, (min-width: 1140px) 75vw, 855px" width="1536" height="1024" alt="Jacketed reactor with a top-mounted drive and bolted vessel cover" fetchpriority="high"></picture>
 <div class="shell hero-layout"><div class="hero-copy"><p class="kicker hero-kicker">Process equipment fabrication</p>
 <h1>Engineered for<br>precision.<br><em>Built for industry.</em></h1>
 <p class="lede">Custom process equipment for pharmaceutical, chemical and industrial applications, fabricated in Ankleshwar, Gujarat.</p>
 <div class="actions">{button('/products/', 'Explore equipment')}<a class="hero-enquiry" href="/equipment-lookbook/">Equipment lookbook <span class="arrow-up" aria-hidden="true"></span></a></div></div>
-<div class="hero-visual"><div class="hero-caption"><span>Limpet coil reactor</span></div></div></div></section>
+<div class="hero-visual"><div class="hero-caption"><span>Jacketed reactor</span></div></div></div></section>
 <div class="hero-facts"><div class="shell statbar"><div><b>2006</b><span>Established</span></div><div><b>{len(PRODUCTS)}</b><span>Equipment entries</span></div><div class="stat-location"><span>Fabrication location</span>ANKLESHWAR GIDC, GUJARAT</div></div></div>'''
     about = f'''<div class="shell home-intro" data-reveal><div><p class="kicker">Unity Engineering</p><h2>Built around your process.</h2></div><div><p class="lede">We fabricate equipment for reaction, heat transfer, separation and batch processing. Operating conditions, materials and plant interfaces guide the configuration from the first enquiry.</p>{button('/about/', 'About Unity Engineering', 'outline')}</div></div>'''
     body = hero + '<section class="light intro-band">'+about+'</section>'

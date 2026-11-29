@@ -9,24 +9,24 @@
     "application": "Heated or cooled batch reactions, product blending and temperature-controlled holding.",
     "features": "Process vessel with an outer jacket, thermal-fluid connections and provisions for agitation, charging and discharge.",
     "approved_image": {
-      "asset": "equipment/jacketed-reactor-v31.webp",
-      "label": "AI-generated concept render",
+      "asset": "equipment/jacketed-reactor-supplied.webp",
       "width": 1200,
       "height": 1200,
-      "reference": "OpenAI image generation for Unity Engineering",
-      "small": "equipment/jacketed-reactor-v31-420.webp",
+      "label": "Equipment image",
+      "reference": "reactor.zip supplied by the user",
+      "small": "equipment/jacketed-reactor-supplied-420.webp",
       "small_width": 420,
       "thumb": {
-        "asset": "equipment/jacketed-reactor-v31-thumb.webp",
+        "asset": "equipment/jacketed-reactor-supplied-thumb.webp",
         "width": 220,
         "height": 220
       },
       "card": {
-        "asset": "equipment/jacketed-reactor-v31-card.webp",
+        "asset": "equipment/jacketed-reactor-supplied-card.webp",
         "width": 624,
         "height": 459
       },
-      "detail": "equipment/jacketed-reactor-v31-crop.webp"
+      "detail": "equipment/jacketed-reactor-supplied-crop.webp"
     },
     "materials": "Select the vessel and jacket materials independently for product compatibility and the thermal service.",
     "configuration": "Jacket arrangement, heat-transfer medium, agitator and seal selection follow the process duty.",

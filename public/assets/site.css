@@ -91,7 +91,7 @@ h3 { font-size: clamp(1.27rem, 2.1vw, 1.85rem); letter-spacing: -.043em; }
 .hero { overflow: hidden; isolation: isolate; position: relative; background: #111922; min-height: clamp(570px, 50vw, 775px); }
 .hero::after { position: absolute; inset: 0; z-index: -1; content: ''; background: linear-gradient(90deg, #101720f2, #101720a6 35%, #10172018 60%, transparent 85%); }
 .hero-art { position: absolute; inset: 0 max(0px, calc((100vw - 1820px) / 2)) 0 auto; width: min(100%, calc(clamp(570px, 50vw, 775px) * 1.5)); z-index: -2; mask-image: linear-gradient(90deg, transparent, black 22%); }
-.hero-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 53%; }
+.hero-art img { width: 100%; height: 100%; object-fit: contain; object-position: center; }
 .hero-layout { display: grid; grid-template-columns: 1fr 1fr; min-height: inherit; }
 .hero-copy { position: relative; z-index: 1; align-self: center; min-width: 0; padding-block: 3rem 4.5rem; }
 .hero-kicker { display: flex; align-items: center; gap: .65rem; margin-bottom: 1.5rem; }
@@ -283,7 +283,6 @@ dialog img { width: 100%; aspect-ratio: 1.6; object-fit: contain; margin-bottom:
   .mega-panel .shell { width: 100%; }
   .mega-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .category-grid, .cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .hero-art img { object-position: 58% center; }
   .hero h1 { font-size: clamp(2.95rem, 6.05vw, 4.5rem); }
 }
 @media (min-width: 1821px) {
@@ -305,8 +304,7 @@ dialog img { width: 100%; aspect-ratio: 1.6; object-fit: contain; margin-bottom:
   .hero .actions { gap: .45rem; }
   .hero .btn { padding-inline: .68rem; }
   .hero-visual { min-height: calc(clamp(350px, 114vw, 560px) + 49px); }
-  .hero-art { inset: auto 0 49px; width: 100%; height: clamp(350px, 114vw, 560px); mask-image: none; }
-  .hero-art img { object-position: 50% 55%; }
+  .hero-art { inset: auto 0 49px; width: 100%; height: clamp(350px, 114vw, 560px); mask-image: linear-gradient(transparent, black 4%, black 96%, transparent); }
   .hero::after { content: none; }
   .hero-caption { bottom: .7rem; max-width: 45%; font-size: .64rem; }
   .statbar { grid-template-columns: repeat(2,minmax(0,1fr)); }
