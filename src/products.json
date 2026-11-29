@@ -169,24 +169,29 @@
     "application": "Distillation bottoms heating and vapour generation for process separation.",
     "features": "Process liquid inlet, vapour return and heating-service connections.",
     "approved_image": {
-      "asset": "equipment/reboiler-v31.webp",
-      "label": "Concept illustration",
+      "asset": "equipment/reboiler-side-view.webp",
       "width": 1200,
       "height": 1200,
-      "reference": "https://chatgpt.com/s/m_6b0b0254fca08191ad127760d5943738",
-      "small": "equipment/reboiler-v31-420.webp",
+      "label": "Concept illustration",
+      "reference": "https://chatgpt.com/s/m_6b0c5d4a88588191a744451037e2cadc",
+      "small": "equipment/reboiler-side-view-420.webp",
       "small_width": 420,
       "thumb": {
-        "asset": "equipment/reboiler-v31-thumb.webp",
+        "asset": "equipment/reboiler-side-view-thumb.webp",
         "width": 220,
         "height": 220
       },
       "card": {
-        "asset": "equipment/reboiler-v31-card.webp",
+        "asset": "equipment/reboiler-side-view-card.webp",
         "width": 624,
         "height": 459
       },
-      "detail": "equipment/reboiler-v31-crop.webp"
+      "detail": "equipment/reboiler-side-view-crop.webp",
+      "full": {
+        "asset": "equipment/reboiler-side-view-wide.webp",
+        "width": 1504,
+        "height": 800
+      }
     },
     "materials": "Select wetted and service-side materials for the process fluid, heating medium and cleaning requirements.",
     "configuration": "Define the boil-up duty, operating conditions and vapour return arrangement."
