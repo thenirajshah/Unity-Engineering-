@@ -202,7 +202,7 @@ def product_gallery(p):
             for i, (label, path) in enumerate(variants)
         ) + '</div>'
     return f'''<figure class="{figure_class}" id="product-photos" data-product-gallery>
-<a class="product-image-link" href="{e(primary)}" aria-label="Zoom equipment image">{photo}<span aria-hidden="true">+</span></a>
+<a class="product-image-link" href="{e(primary)}" aria-label="Zoom equipment image">{photo}</a>
 {thumbs}
 <dialog class="image-dialog" aria-label="Equipment image"><form method="dialog"><button class="btn outline" type="submit">Close image</button></form>
 <img width="{(full or approval)['width']}" height="{(full or approval)['height']}" alt="" hidden></dialog></figure>'''

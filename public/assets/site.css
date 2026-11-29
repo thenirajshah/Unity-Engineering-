@@ -243,8 +243,7 @@ dialog img { width: 100%; aspect-ratio: 1.6; object-fit: contain; margin-bottom:
 .required-note { color: var(--muted); font-weight: 400; }
 #no-results { padding: 1rem; border: 1px solid var(--line); background: var(--panel); }
 .product-image { min-width: 0; padding: clamp(.5rem, 1.2vw, 1rem); background: var(--panel); border: 1px solid var(--line); box-shadow: 0 12px 28px #1625310c; }
-.product-image-link { display: block; position: relative; background: #e4e9ea; }
-.product-image-link span { position: absolute; bottom: .7rem; right: .7rem; display: grid; place-items: center; width: 42px; height: 42px; background: var(--graphite); color: white; font-size: 1.15rem; }
+.product-image-link { display: block; cursor: zoom-in; background: #e4e9ea; }
 .product-image-link img { width: 100%; aspect-ratio: 1; object-fit: contain; }
 .product-image--landscape .product-image-link img { aspect-ratio: 47 / 25; }
 .gallery-controls, .product-nav, .gallery-nav { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
