@@ -57,6 +57,7 @@ for path in pages:
     document = Document()
     content = path.read_text()
     assert not any(copy in content for copy in removed_copy), path
+    assert 'data-viewer' not in content and 'Launch interactive 3D' not in content, path
     document.feed(content)
     assert document.headings == 1, path
     assert document.title and document.title not in titles, path
@@ -91,14 +92,7 @@ for slug,*_ in cats:
     assert (out/'products/categories'/slug/'index.html').is_file(), slug
 for path in out.rglob('*'):
     assert path.suffix != '.svg', path
-    if path.suffix == '.glb':
-        content = path.read_bytes()
-        assert content[:4] == b'glTF'
-        assert int.from_bytes(content[8:12],'little') == len(content)
-        length = int.from_bytes(content[12:16],'little')
-        asset = json.loads(content[20:20+length])
-        assert asset['asset']['version'] == '2.0'
-        assert asset['accessors'][3]['count'] % 3 == 0
+    assert path.suffix != '.glb' and path.name != 'engine.js', path
 pdf = out/'assets/catalogue.pdf'
 assert pdf.read_bytes().startswith(b'%PDF-')
 extracted = subprocess.check_output(['pdftotext', str(pdf), '-'], text=True)
@@ -107,6 +101,7 @@ pdf_pages = [normalize(page) for page in extracted.split('\f') if page.strip()]
 assert len(pdf_pages) == len(products) + 1
 for p, pdf_page in zip(sorted(products, key=lambda product: product['cat']), pdf_pages[1:]):
     assert normalize(p['title']) in pdf_page, p['title']
+    assert normalize(p['desc']) in pdf_page, p['slug']
     assert p['approved_image']['label'] in pdf_page, p['slug']
 assert not re.search(r'\b(capacity|sizing)\b', extracted, re.IGNORECASE)
 industry_titles = [industry[1] for industry in json.loads(Path('src/industries.json').read_text())]
@@ -124,4 +119,4 @@ for old,new in redirects.items():
     assert (out/new.strip('/')/'index.html').exists(), new
 for folder in ('renders','products','categories','details'):
     assert not (out/'assets'/folder).exists()
-print(f'Verified {len(pages)} pages, 23 PDF entries, industries, redirects, image gating and GLB headers.')
+print(f'Verified {len(pages)} pages, 23 PDF entries, industries, redirects, image gating and the absence of 3D assets.')

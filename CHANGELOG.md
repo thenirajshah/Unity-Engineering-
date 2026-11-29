@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.0
+
+- Refined the homepage, navigation, catalogue and equipment pages, with reduced-motion support.
+- Rewrote all 23 equipment entries and refreshed the website and PDF imagery.
+- Renamed Jacketed Reactor and preserved legacy product and quotation links.
+- Removed browser-based 3D models while retaining photo zoom and the equipment lookbook.
+
 ## 3.0.1
 
 - Enlarged online catalogue images and gave each of the 23 equipment entries a full page in the PDF.

@@ -1,10 +1,10 @@
 {
   "name": "unity-engineering",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "private": true,
   "scripts": {
     "build": "python3 scripts/build.py",
-    "lint": "node --check public/assets/site.js && node --check src/engine.js",
+    "lint": "node --check public/assets/site.js && node --check public/assets/lineup.js",
     "check": "python3 -m py_compile scripts/build.py && node --check scripts/geometry.cjs",
     "test": "python3 scripts/check.py"
   },

@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const products = require('../src/products.json');
 const categories = require('../src/categories.json');
+const testLookbook = require('./test-lookbook.cjs');
 
 const origin = 'https://unity-engineering.test';
 const types = {
@@ -16,8 +17,7 @@ const types = {
 async function run() {
   fs.mkdirSync('test-results', { recursive:true });
   const browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH || undefined,
-    args: ['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']
+    executablePath: process.env.CHROMIUM_PATH || undefined
   });
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const errors = [];
@@ -35,7 +35,7 @@ async function run() {
       for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.lab.shifts += entry.value;
     }).observe({type:'layout-shift',buffered:true});
   });
-  await context.route(origin + '/**', async (route) => {
+  const serveBuiltFile = async route => {
     const routePath = new URL(route.request().url()).pathname;
     const name = path.resolve('dist', '.' + routePath);
     const file = routePath.endsWith('/') ? path.join(name, 'index.html') : name;
@@ -43,47 +43,23 @@ async function run() {
       return route.fulfill({ path: 'dist/404.html', status:404, contentType:'text/html' });
     }
     return route.fulfill({ path: file, contentType: types[path.extname(file)], headers: { ...securityHeaders, 'content-length':String(fs.statSync(file).size) } });
-  });
+  };
+  await context.route(origin + '/**', serveBuiltFile);
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
   page.on('pageerror', (error) => errors.push(String(error)));
   page.on('console', (message) => {
     if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text());
   });
+  page.on('request', request => {
+    if (/\.glb(?:$|\?)|\/assets\/engine\.js(?:$|\?)/.test(request.url())) errors.push('Unexpected model request ' + request.url());
+  });
   page.on('response', (response) => {
     if (response.status() >= 400 && new URL(response.url()).pathname.startsWith('/assets/')) {
       errors.push(`${response.status()} ${response.url()}`);
     }
   });
-  await page.goto(origin + '/equipment-lookbook/');
-  const stage = page.locator('.lineup-stage');
-  const detail = page.locator('.lineup-detail:visible');
-  const machines = page.locator('.lineup-machine');
-  const expectEquipment = async index => {
-    const title = (await machines.nth(index).getAttribute('aria-label')).slice(5);
-    await detail.getByRole('heading', {name:title, exact:true}).waitFor();
-    const slug = products.find(product => product.title === title).slug;
-    assert.equal(await detail.getByText('Request quotation').getAttribute('href'), '/quotation/?equipment=' + slug);
-  };
-  await expectEquipment(0);
-  await stage.focus();
-  await page.keyboard.press('ArrowLeft');
-  await expectEquipment(5);
-  await page.keyboard.press('ArrowRight');
-  await expectEquipment(0);
-  await machines.nth(2).click();
-  await expectEquipment(2);
-  const box = await stage.boundingBox();
-  const x = box.x + box.width * .65, y = box.y + box.height * .45;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x - box.width * .22, y, {steps:8});
-  await page.mouse.up();
-  await expectEquipment(3);
-  await page.mouse.wheel(0, 120);
-  await expectEquipment(4);
-  await page.getByRole('button', {name:'Next equipment'}).click();
-  await expectEquipment(5);
+  await testLookbook({ browser, page, origin, serveBuiltFile });
   const routes = fs.readdirSync('dist', { recursive:true })
     .filter(name => name.endsWith('index.html'))
     .map(name => '/' + name.replace(/index\.html$/, ''));
@@ -207,41 +183,32 @@ async function run() {
   assert.equal(await page.locator('a[href^="tel:"]').first().getAttribute('href'),'tel:+919934969351');
   assert.equal(await page.locator('a[href^="mailto:"]').first().getAttribute('href'),'mailto:Nirajkumarshah17@gmail.com');
 
-  const viewers = ['reactor-limpet','exchanger','pressure','anfd','ribbon'];
   for (const p of products) {
     const response = await page.goto(origin + '/products/' + p.slug + '/');
-    assert.equal(response.status(),200);
-    assert.equal(await page.locator('h1').textContent(),p.title);
-    assert.equal(await page.locator('.product-hero [href^="/quotation/"]').getAttribute('href'), '/quotation/?equipment=' + p.slug);
+    assert.equal(response.status(), 200);
+    assert.equal(await page.locator('h1').textContent(), p.title);
+    const href = '/quotation/?equipment=' + p.slug;
+    assert.equal(await page.locator('.product-hero [href^="/quotation/"]').getAttribute('href'), href);
+    assert.equal(await page.locator('.nav-quote').getAttribute('href'), href);
     await page.locator('.product-image-link img').evaluate(image => image.decode());
-    if (!viewers.includes(p.kind)) continue;
-    await page.getByRole('button',{name:'Launch interactive 3D'}).click();
-    await page.locator('.viewer.running').waitFor({timeout:12000});
-    await page.getByRole('button',{name:'Zoom in'}).click();
-    await page.locator('canvas:visible').press('ArrowRight');
-    await page.getByRole('button',{name:'Reset'}).click();
-    const component = page.locator('[data-component]').first();
-    await component.click();
-    assert.equal(await component.getAttribute('aria-pressed'),'true');
-    assert((await page.locator('.component-note').textContent()).length > 20);
-    await page.getByRole('button',{name:'Auto-rotate'}).click();
-    assert.equal(await page.getByRole('button',{name:'Auto-rotate'}).getAttribute('aria-pressed'),'true');
-    if (p.kind === 'exchanger') {
-      const toggle = page.getByRole('button',{name:'Tube bundle'});
-      await toggle.click();
-      await page.waitForFunction(() => document.querySelector('[data-control="cutaway"]').getAttribute('aria-pressed') === 'true');
-      const exploded = page.getByRole('button',{name:'Exploded assembly'});
-      await exploded.click();
-      await page.waitForFunction(() => document.querySelector('[data-control="exploded"]').getAttribute('aria-pressed') === 'true');
-      assert.equal(await toggle.getAttribute('aria-pressed'),'false');
-      await page.locator('.viewer').screenshot({path:'test-results/exchanger-3d.png'});
-    }
+    assert.equal(await page.locator('[data-viewer], canvas').count(), 0);
   }
-  await page.route('**/assets/models/*.glb', route => route.abort());
-  await page.goto(origin + '/products/limpet-coil-reactors/');
-  await page.getByRole('button',{name:'Launch interactive 3D'}).click();
-  await page.locator('.viewer-status').getByText('Interactive 3D is unavailable.').waitFor();
-  assert(await page.locator('.viewer-still').isVisible());
+  await page.goto(origin + '/quotation/?equipment=gmp-semi-gmp-reactors');
+  assert.equal(await page.locator('#equipment-name').inputValue(), 'jacketed-reactor');
+  await page.goto(origin + '/products/?q=RCVD&category=4');
+  assert.equal(await page.locator('.card:visible').count(), 1);
+  assert.match(await page.locator('.card:visible h2').innerText(), /Rotocone Vacuum Dryer/);
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await page.waitForFunction(() => location.search === '');
+  await page.locator('#search').fill('jacketed');
+  await page.waitForFunction(() => new URLSearchParams(location.search).get('q') === 'jacketed');
+  await page.reload();
+  assert.equal(await page.locator('#search').inputValue(), 'jacketed');
+  assert.equal(await page.locator('.card:visible h2').innerText(), 'Jacketed Reactor');
+  await page.goto(origin + '/gallery/');
+  const galleryPhotoV31 = page.locator('img[src*="limpet-coil-reactors-gallery-v31"]');
+  await galleryPhotoV31.scrollIntoViewIfNeeded();
+  await galleryPhotoV31.evaluate(img => img.decode());
   for (const [slug] of categories) {
     assert.equal((await page.goto(origin + '/products/categories/' + slug + '/')).status(),200);
   }
@@ -276,7 +243,7 @@ async function run() {
   await page.goto(origin);
   await page.locator('.hero-art img').evaluate(image => image.decode());
   await page.screenshot({path:'test-results/home-390.png'});
-  console.log('Chromium passed all 44 routes at eight viewport widths, navigation, zoom, product WhatsApp, filters, quotation drafts, five GLBs, component views, cutaway, exploded assembly, fallback, 404 and PDF checks.');
+  console.log('Chromium passed all 44 routes at eight viewport widths, navigation, zoom, product WhatsApp, filters, quotation drafts, gallery images, no 3D requests, legacy enquiry, shareable filters, 404 and PDF checks.');
   await browser.close();
 }
 run().catch((error) => { console.error(error); process.exit(1); });
