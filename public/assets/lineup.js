@@ -4,7 +4,6 @@
 
   const exhibit = root.querySelector('.lineup-exhibit');
   const stage = exhibit.querySelector('.lineup-stage');
-  const credits = exhibit.querySelector('.lineup-credits');
   const counter = exhibit.querySelector('.lineup-count b');
   const announcement = exhibit.querySelector('.lineup-sr');
   const details = [...root.querySelectorAll('.lineup-detail')];
@@ -12,11 +11,10 @@
   const wrap = value => (value % details.length + details.length) % details.length;
   let current = 0;
 
-  // Reuse the same images and source credits as the fully readable static edition.
+  // Reuse the images from the static catalogue.
   const plates = details.map(detail => {
     const photo = detail.querySelector('.lineup-photo');
     const title = detail.querySelector('h2').textContent;
-    const credit = photo.querySelector('.lineup-credit');
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'lineup-machine';
@@ -24,21 +22,19 @@
     button.tabIndex = -1; // The category index provides an equivalent keyboard target for every plate.
     button.append(photo.querySelector('img'));
     stage.append(button);
-    credits.append(credit);
     photo.remove();
-    return { button, credit, title };
+    return { button, title };
   });
 
   function select(value) {
     const previousDetail = details[current];
     const focusedAction = [...previousDetail.querySelectorAll('.actions a')].indexOf(document.activeElement);
     current = wrap(value);
-    plates.forEach(({ button, credit }, i) => {
+    plates.forEach(({ button }, i) => {
       const active = i === current;
       button.dataset.slot = wrap(i - current);
       button.setAttribute('aria-pressed', String(active));
       details[i].hidden = !active;
-      credit.hidden = !active;
       if (active) indexLinks[i].setAttribute('aria-current', 'true');
       else indexLinks[i].removeAttribute('aria-current');
     });

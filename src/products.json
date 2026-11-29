@@ -123,7 +123,6 @@
         "width": 624,
         "height": 459
       },
-      "hide_product_caption": true,
       "full": {
         "asset": "equipment/shell-tube-heat-exchanger-wide.webp",
         "width": 1504,
@@ -155,8 +154,7 @@
         "asset": "equipment/box-type-heat-exchanger-card.webp",
         "width": 624,
         "height": 459
-      },
-      "hide_product_caption": true
+      }
     },
     "materials": "Select wetted surfaces and sealing materials for both fluids and any cleaning service.",
     "configuration": "Confirm the flow arrangement, nozzle locations, available space and cleaning access."
@@ -188,8 +186,7 @@
         "width": 624,
         "height": 459
       },
-      "detail": "equipment/reboiler-v31-crop.webp",
-      "hide_product_caption": true
+      "detail": "equipment/reboiler-v31-crop.webp"
     },
     "materials": "Select wetted and service-side materials for the process fluid, heating medium and cleaning requirements.",
     "configuration": "Define the boil-up duty, operating conditions and vapour return arrangement."
@@ -420,8 +417,7 @@
         "width": 624,
         "height": 459
       },
-      "detail": "equipment/rotocone-vacuum-dryer-rcvd-v31-crop.webp",
-      "hide_product_caption": true
+      "detail": "equipment/rotocone-vacuum-dryer-rcvd-v31-crop.webp"
     },
     "materials": "Select product-contact materials and seals for the solids, solvent and cleaning method.",
     "configuration": "Confirm the heating service, vacuum interface, discharge arrangement and vapour handling."

@@ -13,8 +13,7 @@ body:has(.lineup) { background: #e5e9eb; }
 .lineup-layout { padding-block: clamp(1.15rem, 1.75vw, 2rem); }
 .lineup-detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 3rem; }
 .lineup-detail + .lineup-detail { margin-top: 3rem; }
-.lineup-photo img { width: min(100%, 619px); margin-bottom: .6rem; }
-.lineup-credit { font: 500 .7rem/1.5 var(--mono); color: #46545e; }
+.lineup-photo img { width: min(100%, 619px); }
 .lineup-copy { max-width: 34rem; }
 .lineup-copy .kicker { display: flex; align-items: center; gap: .7rem; margin-bottom: 1rem; }
 .lineup-copy .kicker::before { content: ''; width: 1.6rem; height: 2px; background: var(--orange); }
@@ -55,9 +54,7 @@ body:has(.lineup) { background: #e5e9eb; }
 .lineup-machine[data-slot="4"] { --left: 94.55cqw; --rise: -14%; --scale: .062; --depth: 2; }
 .lineup-machine[data-slot="5"] { --left: 98.08cqw; --rise: -14.5%; --scale: .034; --depth: 1; }
 .lineup-machine:not([data-slot="0"]):hover { border-color: var(--accent); }
-.lineup-tools { justify-content: space-between; gap: .75rem; margin: 0; padding-top: .7rem; border-top: 1px solid #aebbc1; }
-.lineup-credits { display: flex; align-items: center; gap: .55rem; }
-.lineup-credits::before { content: ''; width: .95rem; height: 1px; background: #788792; }
+.lineup-tools { justify-content: flex-end; gap: .75rem; margin: 0; padding-top: .7rem; border-top: 1px solid #aebbc1; }
 .lineup-controls { gap: .45rem; flex-shrink: 0; }
 .lineup-count { margin-right: .7rem; font: 500 .88rem/1 var(--mono); color: #46545e; white-space: nowrap; }
 .lineup-count b { color: var(--ink); font: 600 1.4rem/1 var(--display); }
@@ -86,9 +83,6 @@ body:has(.lineup) { background: #e5e9eb; }
   .lineup-stage { padding: 0 0 .75rem; }
   .lineup-machine { width: 100%; }
   .lineup-machine:not([data-slot="0"]) { visibility: hidden; }
-  .lineup-credits { gap: 0; }
-  .lineup-credits::before { display: none; }
-  .lineup-credit { font-size: .64rem; }
   .lineup-count { margin-right: .28rem; }
   .lineup-controls { gap: .3rem; }
   .lineup-controls button { width: 3rem; height: 3rem; }
