@@ -20,8 +20,8 @@ PAGES = json.loads(Path('src/pages.json').read_text())
 SHOWCASE = ['reactor-limpet', 'exchanger', 'anfd']
 INDUSTRIES = json.loads(Path('src/industries.json').read_text())
 LEGACY_CATEGORY = '/products/categories/heat-exchangers-columns/'
-EMAIL = 'Nirajkumarshah17@gmail.com'
-PHONE = '+91 9934969351'
+EMAIL = 'info@unityengineering.in'
+PHONE = '+91 9898828701'
 ADDRESS = 'Plot No. 5122, 4th S Rd, Ankleshwar GIDC, Ankleshwar, Gujarat 393002, India'
 MAP = 'https://www.google.com/maps/search/?api=1&query=' + quote(ADDRESS)
 SITE = os.environ.get('SITE_URL', '').rstrip('/')
@@ -45,7 +45,7 @@ def quoteurl(p):
     return '/quotation/?equipment=' + quote(p['slug'])
 
 def whatsapp(p):
-    return 'https://wa.me/919934969351?text=' + quote(
+    return 'https://wa.me/919898828701?text=' + quote(
         f'Hello Unity Engineering, I would like to enquire about {p["title"]}.'
     )
 
@@ -127,13 +127,13 @@ def footer():
     sitemap = links([('/about/','About'),('/manufacturing/','Manufacturing'),('/engineering/','Engineering capabilities'),('/infrastructure/','Infrastructure'),('/quality/','Quality Assurance'),('/industries/','Industries'),('/gallery/','Gallery'),('/privacy/','Privacy Policy')], '')
     return f'''<footer class="footer"><div class="shell footer-grid"><div>{brand()}<p>Precision Fabrication.<br>Engineered for Performance.</p></div>
 <div><h2>Company</h2>{sitemap}</div><div><h2>Equipment</h2>{links([(caturl(i),e(c[1])) for i,c in enumerate(CATEGORIES)], '')}<a href="/equipment-lookbook/">Equipment lookbook</a><a href="/catalogue/">PDF catalogue</a></div>
-<div><h2>Contact</h2><address>{ADDRESS}</address><a href="tel:+919934969351">{PHONE}</a><a href="mailto:{EMAIL}">{EMAIL}</a></div></div>
+<div><h2>Contact</h2><address>{ADDRESS}</address><a href="tel:+919898828701">{PHONE}</a><a href="mailto:{EMAIL}">{EMAIL}</a></div></div>
 <div class="shell footer-end"><span>© Unity Engineering</span><a href="#top">Back to top</a></div></footer>'''
 
 def page(path, title, summary, content, trail=(), structured=None):
     label = title + ' | Unity Engineering' if path != '/' else title
     schema = [{"@context":"https://schema.org", "@type":"Organization", "name":"Unity Engineering",
-               "foundingDate":"2006", "telephone":"+919934969351", "email":EMAIL,
+               "foundingDate":"2006", "telephone":"+919898828701", "email":EMAIL,
                "address":{"@type":"PostalAddress","streetAddress":"Plot No. 5122, 4th S Rd, Ankleshwar GIDC","addressLocality":"Ankleshwar","addressRegion":"Gujarat","postalCode":"393002","addressCountry":"IN"}}]
     if SITE:
         schema[0].update(url=SITE, logo=SITE+'/assets/logo.png')
@@ -215,7 +215,7 @@ def product_gallery(p):
 
 def contact_block():
     return f'''<div class="contact-cols"><div><h3>Visit</h3><address>{ADDRESS}</address>{button(MAP, "Open in Maps", "outline")}</div>
-<div><h3>Call or message</h3><p>{PHONE}</p><div class="actions">{button("tel:+919934969351", "Call", "outline")}{button("https://wa.me/919934969351", "WhatsApp", "outline")}</div></div>
+<div><h3>Call or message</h3><p>{PHONE}</p><div class="actions">{button("tel:+919898828701", "Call", "outline")}{button("https://wa.me/919898828701", "WhatsApp", "outline")}</div></div>
 <div><h3>Email</h3><p>{EMAIL}</p>{button(f"mailto:{EMAIL}", "Send email", "outline")}</div></div>'''
 
 def quote_banner():

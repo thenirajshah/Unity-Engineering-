@@ -143,7 +143,7 @@ async function run() {
   await page.getByRole('button',{name:'Full equipment'}).click();
   assert(!/-crop\.webp/.test(await galleryPhoto.getAttribute('src')));
   const productWhatsApp = new URL(await page.getByRole('link',{name:'Enquire on WhatsApp'}).getAttribute('href'));
-  assert.equal(productWhatsApp.pathname, '/919934969351');
+  assert.equal(productWhatsApp.pathname, '/919898828701');
   assert(productWhatsApp.searchParams.get('text').includes('Limpet Coil Reactors'));
   await page.goto(origin + '/manufacturing/');
   await page.locator('.editorial-hero img').evaluate(image => image.decode());
@@ -163,7 +163,7 @@ async function run() {
   await page.evaluate(() => { window.open = (url) => { window.draftUrl = url; }; });
   await page.getByRole('button',{name:'Open WhatsApp draft'}).click();
   const draft = new URL(await page.evaluate(() => window.draftUrl));
-  assert.equal(draft.origin + draft.pathname,'https://wa.me/919934969351');
+  assert.equal(draft.origin + draft.pathname,'https://wa.me/919898828701');
   assert(draft.searchParams.get('text').includes('Example enquiry only'));
   assert(draft.searchParams.get('text').includes('Equipment name: Shell & Tube Heat Exchanger'));
   assert(draft.searchParams.get('text').includes('Design pressure: 3 barg'));
@@ -176,12 +176,12 @@ async function run() {
   });
   await page.getByRole('button',{name:'Open email draft'}).click();
   const emailDraft = new URL(await page.evaluate(() => window.emailDraft));
-  assert.equal(emailDraft.pathname,'Nirajkumarshah17@gmail.com');
+  assert.equal(emailDraft.pathname,'info@unityengineering.in');
   assert(emailDraft.searchParams.get('body').includes('Example enquiry only'));
   assert(emailDraft.searchParams.get('body').includes('Design pressure: 3 barg'));
   assert.equal(await page.locator('#form-status').textContent(),'Review and send the draft in your email app.');
-  assert.equal(await page.locator('a[href^="tel:"]').first().getAttribute('href'),'tel:+919934969351');
-  assert.equal(await page.locator('a[href^="mailto:"]').first().getAttribute('href'),'mailto:Nirajkumarshah17@gmail.com');
+  assert.equal(await page.locator('a[href^="tel:"]').first().getAttribute('href'),'tel:+919898828701');
+  assert.equal(await page.locator('a[href^="mailto:"]').first().getAttribute('href'),'mailto:info@unityengineering.in');
 
   for (const p of products) {
     const response = await page.goto(origin + '/products/' + p.slug + '/');

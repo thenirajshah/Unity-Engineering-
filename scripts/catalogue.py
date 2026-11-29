@@ -41,7 +41,7 @@ def footer(page):
     pdf.setStrokeColor(orange)
     pdf.line(42,67,width-42,67)
     text(42,49,'UNITY ENGINEERING  /  ANKLESHWAR GIDC',8,gray,bold)
-    text(42,34,'Nirajkumarshah17@gmail.com   |   +91 9934969351',9,gray)
+    text(42,34,'info@unityengineering.in   |   +91 9898828701',9,gray)
     text(width-57,49,str(page),8,gray,bold)
 
 pdf.setFillColor(black)
@@ -56,10 +56,10 @@ text(91,758,'ENGINEERING EXCELLENCE SINCE 2006',9,orange,bold)
 text(42,260,'Process Equipment',34,white,bold)
 text(42,220,'Catalogue',34,white,bold)
 text(42,188,f'{len(products)} EQUIPMENT ENTRIES',10,orange,bold)
-for i,line in enumerate(simpleSplit('Unity Engineering fabricates custom process equipment for pharmaceutical, chemical and industrial applications. The company is owned by Niraj Kumar Shah.', regular, 11, width-84)):
+for i,line in enumerate(simpleSplit('Unity Engineering fabricates custom process equipment for pharmaceutical, chemical and industrial applications. The company is owned by Kalicharan Shah.', regular, 11, width-84)):
     text(42,155-i*17,line,11,white)
 text(42,82,'Plot No. 5122, 4th S Rd, Ankleshwar GIDC, Ankleshwar, Gujarat 393002, India',10,white)
-text(42,62,'Nirajkumarshah17@gmail.com  |  +91 9934969351',10,white)
+text(42,62,'info@unityengineering.in  |  +91 9898828701',10,white)
 pdf.showPage()
 
 page = 1
