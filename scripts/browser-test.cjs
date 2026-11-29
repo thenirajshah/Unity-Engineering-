@@ -95,6 +95,27 @@ async function run() {
   const mobilePhoto = await page.locator('.card img').first().boundingBox();
   assert(mobilePhoto.width >= 340 && mobilePhoto.height >= 340);
   await page.screenshot({path:'test-results/catalogue-390.png'});
+  await page.goto(origin + '/products/shell-tube-heat-exchanger/');
+  const fullView = page.locator('.product-image-link img');
+  await fullView.evaluate(img => img.decode());
+  const photoBounds = await fullView.boundingBox();
+  assert(photoBounds.width / photoBounds.height > 1.8);
+  assert.equal(await page.locator('#product-photos figcaption').count(), 0);
+  const zoomEquipment = page.getByRole('link', {name:'Zoom equipment image'});
+  await zoomEquipment.click();
+  const largeView = page.getByRole('dialog', {name:'Equipment image'}).locator('img');
+  await largeView.evaluate(img => img.decode());
+  assert.match(await largeView.getAttribute('src'), /shell-tube-heat-exchanger-wide\.webp$/);
+  await page.screenshot({path:'test-results/exchanger-zoom-390.png'});
+  await page.getByRole('button', {name:'Close image'}).click();
+  await page.getByRole('button', {name:'Component detail'}).click();
+  await zoomEquipment.click();
+  await largeView.evaluate(img => img.decode());
+  assert.match(await largeView.getAttribute('src'), /shell-tube-heat-exchanger-crop\.webp$/);
+  await page.getByRole('button', {name:'Close image'}).click();
+  await page.getByRole('button', {name:'Full equipment'}).click();
+  assert.match(await fullView.getAttribute('src'), /shell-tube-heat-exchanger-wide\.webp$/);
+
 
   await page.setViewportSize({width:1440,height:950});
   await page.goto(origin + '/');

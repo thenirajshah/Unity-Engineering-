@@ -82,7 +82,8 @@ for p in products:
     assert digest not in image_hashes, p['slug']
     image_hashes.add(digest)
     content = (out/'products'/p['slug']/'index.html').read_text()
-    assert f'/assets/{approved["asset"]}' in content
+    primary = approved.get('full', approved)
+    assert f'/assets/{primary["asset"]}' in content
     assert approved['label'] in content and 'Image pending' not in content
     assert 'Zoom equipment image' in content
     assert 'https://wa.me/919898828701?text=' in content

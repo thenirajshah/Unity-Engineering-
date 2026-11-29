@@ -196,8 +196,12 @@ def category_cards():
         for i,c in enumerate(CATEGORIES)) + '</div>'
 
 def product_gallery(p):
-    caption = image_caption(p)
-    primary = image(p)
+    approval = p['approved_image']
+    full = approval.get('full')
+    primary = '/assets/' + full['asset'] if full else image(p)
+    photo = pic(p, eager=True, variant='full' if full else 'primary')
+    figure_class = 'product-image product-image--landscape' if full else 'product-image'
+    caption = '' if approval.get('hide_product_caption') else f'<figcaption>{image_caption(p)}</figcaption>'
     variants = [('Full equipment', primary)]
     if p['approved_image'].get('detail'):
         variants.append(('Component detail', '/assets/' + p['approved_image']['detail']))
@@ -207,11 +211,11 @@ def product_gallery(p):
             f'<button type="button" data-gallery-src="{e(path)}" aria-pressed="{str(i == 0).lower()}">{e(label)}</button>'
             for i, (label, path) in enumerate(variants)
         ) + '</div>'
-    return f'''<figure class="product-image" id="product-photos" data-product-gallery>
-<a class="product-image-link" href="{e(primary)}" aria-label="Zoom equipment image">{pic(p, eager=True)}<span aria-hidden="true">+</span></a>
+    return f'''<figure class="{figure_class}" id="product-photos" data-product-gallery>
+<a class="product-image-link" href="{e(primary)}" aria-label="Zoom equipment image">{photo}<span aria-hidden="true">+</span></a>
 {thumbs}
 <dialog class="image-dialog" aria-label="Equipment image"><form method="dialog"><button class="btn outline" type="submit">Close image</button></form>
-<img width="{p['approved_image']['width']}" height="{p['approved_image']['height']}" alt="" hidden></dialog><figcaption>{caption}</figcaption></figure>'''
+<img width="{(full or approval)['width']}" height="{(full or approval)['height']}" alt="" hidden></dialog>{caption}</figure>'''
 
 def contact_block():
     return f'''<div class="contact-cols"><div><h3>Visit</h3><address>{ADDRESS}</address>{button(MAP, "Open in Maps", "outline")}</div>

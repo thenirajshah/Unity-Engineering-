@@ -248,6 +248,7 @@ dialog img { width: 100%; aspect-ratio: 1.6; object-fit: contain; margin-bottom:
 .product-image-link { display: block; position: relative; background: #e4e9ea; }
 .product-image-link span { position: absolute; bottom: .7rem; right: .7rem; display: grid; place-items: center; width: 42px; height: 42px; background: var(--graphite); color: white; font-size: 1.15rem; }
 .product-image-link img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.product-image--landscape .product-image-link img { aspect-ratio: 47 / 25; }
 .gallery-controls, .product-nav, .gallery-nav { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
 .gallery-controls { margin-top: .6rem; }
 .gallery-controls button, .gallery-nav a { min-height: 42px; padding: .45rem .67rem; background: #fff; color: var(--ink); border: 1px solid #7d8a95; text-decoration: none; font-size: .86rem; font-weight: 650; }
