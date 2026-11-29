@@ -11,7 +11,7 @@
   "manufacturing": [
     "Manufacturing Capabilities",
     "From drawing to dispatch.",
-    "A proposed fabrication workflow for process equipment. Activities and responsibility are agreed for each project.",
+    "A proposed fabrication workflow for process equipment. The project team agrees which activities are required and who is responsible for them.",
     [
       "Engineering and material selection",
       "Approved drawings, material selection and marking define the fabrication basis. CNC plasma cutting may be specified for suitable plate work."
@@ -26,7 +26,7 @@
     ],
     [
       "Finishing, inspection and dispatch",
-      "Grinding, polishing and dimensional checks precede final assembly. Specify hydrostatic testing where applicable. Agree acceptance records and dispatch arrangements for each project."
+      "Grinding, polishing and dimensional checks precede final assembly. Specify hydrostatic testing where applicable. Agree on acceptance records and dispatch arrangements for each project."
     ]
   ],
   "infrastructure": [
@@ -35,7 +35,7 @@
     "The business operates from Plot No. 5122, 4th S Rd, Ankleshwar GIDC, Ankleshwar, Gujarat 393002, India.",
     [
       "Project coordination",
-      "Discuss site interfaces, equipment envelope, handling and dispatch constraints at enquiry stage. The project scope defines fabrication activities and facilities required."
+      "Discuss site interfaces, equipment dimensions, handling and dispatch constraints when you make an enquiry. The project scope defines fabrication activities and facilities required."
     ]
   ],
   "quality": [
@@ -44,11 +44,11 @@
     "Inspection and acceptance requirements depend on the equipment duty and approved project specification.",
     [
       "Engineering review",
-      "Review operating conditions, materials and interfaces before finalizing drawings."
+      "Review operating conditions, materials and interfaces before finalising drawings."
     ],
     [
       "Inspection planning",
-      "Agree dimensional checks, finish criteria, test requirements and documentation with the customer."
+      "Agree on dimensional checks, finish criteria, test requirements and documentation with the customer."
     ],
     [
       "Final verification",
@@ -110,7 +110,7 @@
       "Confirm nozzle orientation, equipment envelope, maintenance clearances and handling requirements with the project team."
     ],
     [
-      "Agree verification and handover",
+      "Agree on verification and handover",
       "Document drawing approvals, inspection scope, test requirements and acceptance records in the project specification."
     ]
   ]

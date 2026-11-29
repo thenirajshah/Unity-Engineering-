@@ -1,43 +1,49 @@
 [
   {
-    "title": "GMP / Semi-GMP Reactors",
-    "kind": "reactor-gmp",
-    "desc": "Process reactors designed around hygienic construction requirements.",
+    "title": "Jacketed Reactor",
+    "kind": "reactor-jacket",
+    "desc": "A jacketed vessel for batch mixing and reaction with controlled heating or cooling through the vessel wall.",
     "cat": 0,
-    "slug": "gmp-semi-gmp-reactors",
-    "principle": "Mixing and temperature control are designed around the batch and the required cleaning strategy.",
-    "application": "Pharmaceutical intermediates and formulated liquids",
-    "features": "Drainable geometry, cleaning connections and access points as specified",
+    "slug": "jacketed-reactor",
+    "principle": "A thermal fluid circulates in the outer jacket and transfers heat through the vessel wall. An agitator can help maintain uniform conditions in the batch.",
+    "application": "Heated or cooled batch reactions, product blending and temperature-controlled holding.",
+    "features": "Process vessel with an outer jacket, thermal-fluid connections and provisions for agitation, charging and discharge.",
     "approved_image": {
-      "asset": "equipment/gmp-semi-gmp-reactors-v3.webp",
-      "label": "Photorealistic concept render",
-      "width": 619,
-      "height": 619,
-      "reference": "V3-reactor-gmp",
-      "small": "equipment/gmp-semi-gmp-reactors-420.webp",
+      "asset": "equipment/jacketed-reactor-v31.webp",
+      "label": "AI-generated concept render",
+      "width": 1200,
+      "height": 1200,
+      "reference": "OpenAI image generation for Unity Engineering",
+      "small": "equipment/jacketed-reactor-v31-420.webp",
       "small_width": 420,
-      "detail": "equipment/gmp-semi-gmp-reactors-crop.webp",
       "thumb": {
-        "asset": "equipment/gmp-semi-gmp-reactors-thumb.webp",
+        "asset": "equipment/jacketed-reactor-v31-thumb.webp",
         "width": 220,
         "height": 220
       },
       "card": {
-        "asset": "equipment/gmp-semi-gmp-reactors-card.webp",
+        "asset": "equipment/jacketed-reactor-v31-card.webp",
         "width": 624,
         "height": 459
-      }
-    }
+      },
+      "detail": "equipment/jacketed-reactor-v31-crop.webp"
+    },
+    "materials": "Select the vessel and jacket materials independently for product compatibility and the thermal service.",
+    "configuration": "Jacket arrangement, heat-transfer medium, agitator and seal selection follow the process duty.",
+    "aliases": [
+      "GMP / Semi-GMP Reactors",
+      "Jacketed Reactors"
+    ]
   },
   {
     "title": "Limpet Coil Reactors",
     "kind": "reactor-limpet",
-    "desc": "Reaction vessels with external half-pipe coils for thermal circulation.",
+    "desc": "An agitated reactor that uses an external half-pipe coil to heat or cool the vessel.",
     "cat": 0,
     "slug": "limpet-coil-reactors",
-    "principle": "A thermal fluid circulates through a half-pipe coil welded to the shell, transferring heat through the vessel wall.",
-    "application": "Batch heating and cooling",
-    "features": "Half-pipe coil, thermal-fluid connections and agitated vessel",
+    "principle": "A heating or cooling fluid flows through the half-pipe coil welded around the vessel. Heat passes through the shell to or from the agitated batch.",
+    "application": "Batch reactions, controlled temperature ramps and batch cooling.",
+    "features": "Shell-mounted half-pipe coil, thermal-fluid connections and an agitated process vessel.",
     "approved_image": {
       "asset": "equipment/limpet-coil-reactors-v3.webp",
       "label": "Photorealistic concept render",
@@ -52,15 +58,23 @@
         "width": 624,
         "height": 459
       }
+    },
+    "materials": "Select the shell for product compatibility and the coil for the heating or cooling medium.",
+    "configuration": "Coil coverage, utility connections and agitation are selected for the batch duty.",
+    "gallery_image": {
+      "asset": "equipment/limpet-coil-reactors-gallery-v31.webp",
+      "label": "User-supplied equipment image",
+      "width": 1200,
+      "height": 900
     }
   },
   {
     "title": "Autoclave Reactors",
     "slug": "autoclave-reactors",
-    "desc": "Closed reactors for specified batch duties under pressure.",
-    "principle": "An enclosed chamber contains the batch during a controlled reaction.",
-    "application": "Batch reaction and process development.",
-    "features": "Pressure chamber, closure, process nozzles and service connections",
+    "desc": "A sealed process vessel for reaction duties under specified pressure and temperature conditions.",
+    "principle": "The chamber is closed and sealed before the charge is heated or pressurised. Connections allow services and process instruments to interface with the vessel.",
+    "application": "Pressure-assisted batch reactions and thermal treatment of compatible process materials.",
+    "features": "Pressure chamber, closure, process nozzles and service connections.",
     "kind": "autoclave",
     "cat": 0,
     "approved_image": {
@@ -77,17 +91,19 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select wetted materials and closure seals for the media and operating conditions.",
+    "configuration": "Confirm the pressure and temperature design basis, closure access and instrument connections."
   },
   {
     "title": "Shell & Tube Heat Exchanger",
     "kind": "exchanger",
-    "desc": "Indirect heat transfer through a tube bundle and shell.",
+    "desc": "A shell-and-tube exchanger for transferring heat between separate process streams.",
     "cat": 1,
     "slug": "shell-tube-heat-exchanger",
-    "principle": "Two fluids exchange heat through tube walls while flowing through separate shell-side and tube-side circuits.",
-    "application": "Process cooling, heating and heat recovery",
-    "features": "Shell, tube bundle, tubesheets, channel heads and baffles",
+    "principle": "One fluid flows through the tubes while the other flows around them inside the shell. Heat transfers through the tube walls.",
+    "application": "Process heating, cooling and heat recovery.",
+    "features": "Shell, tube bundle, tube sheets, channel heads and baffles as required.",
     "approved_image": {
       "asset": "equipment/shell-tube-heat-exchanger-v3.webp",
       "label": "User-supplied concept image",
@@ -107,15 +123,17 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select tube, shell and channel materials for their respective fluids and service conditions.",
+    "configuration": "Tube layout, flow passes, allowable pressure drop and cleaning access depend on the duty."
   },
   {
     "title": "Box Type Heat Exchanger",
     "slug": "box-type-heat-exchanger",
-    "desc": "Compact box-format equipment for indirect heat transfer.",
-    "principle": "Separate flow paths exchange heat through metal surfaces.",
-    "application": "Process heating or cooling where a box-format assembly suits the layout.",
-    "features": "Box-shaped casing, heat-transfer surfaces and process connections",
+    "desc": "A box-format exchanger for indirect heat transfer where a compact arrangement is suitable.",
+    "principle": "Separate passages route the fluids across heat-transfer surfaces while keeping the streams apart.",
+    "application": "Process heating or cooling with defined space and connection constraints.",
+    "features": "Box-shaped housing, internal heat-transfer surfaces and process connections.",
     "kind": "box-exchanger",
     "cat": 1,
     "approved_image": {
@@ -132,72 +150,83 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select wetted surfaces and sealing materials for both fluids and any cleaning service.",
+    "configuration": "Confirm the flow arrangement, nozzle locations, available space and cleaning access."
   },
   {
     "title": "Reboiler",
     "kind": "reboiler",
-    "desc": "Heat transfer equipment supporting vapor generation in separation systems.",
+    "desc": "A heat exchanger that generates vapour for distillation or process separation.",
     "cat": 1,
     "slug": "reboiler",
-    "principle": "Heat supplied to column bottoms produces vapor that returns to the separation column.",
-    "application": "Distillation and solvent recovery",
-    "features": "Vapor return, liquid inlet and heating service connections",
+    "principle": "A heating service transfers energy to liquid from the process. Part of the liquid vaporises and returns to the separation equipment.",
+    "application": "Distillation bottoms heating and vapour generation for process separation.",
+    "features": "Process liquid inlet, vapour return and heating-service connections.",
     "approved_image": {
-      "asset": "equipment/reboiler.webp",
-      "label": "Photorealistic concept render",
-      "width": 1024,
-      "height": 512,
-      "reference": "06A",
-      "small": "equipment/reboiler-420.webp",
+      "asset": "equipment/reboiler-v31.webp",
+      "label": "User-supplied concept image",
+      "width": 1200,
+      "height": 1200,
+      "reference": "https://chatgpt.com/s/m_6b0b0254fca08191ad127760d5943738",
+      "small": "equipment/reboiler-v31-420.webp",
       "small_width": 420,
-      "detail": "equipment/reboiler-crop.webp",
-      "card": {
-        "asset": "equipment/reboiler-card.webp",
-        "width": 624,
-        "height": 459
-      }
-    }
-  },
-  {
-    "title": "Distillation Columns",
-    "kind": "column",
-    "desc": "Vertical process equipment for separation and mass transfer.",
-    "cat": 2,
-    "slug": "distillation-process-column",
-    "principle": "Vapor and liquid contact across trays or packing to transfer components between phases.",
-    "application": "Fractionation and solvent recovery",
-    "features": "Column shell, internals supports and process nozzles",
-    "approved_image": {
-      "asset": "equipment/distillation-process-column-v3.webp",
-      "label": "Photorealistic concept render",
-      "width": 619,
-      "height": 619,
-      "reference": "V3-column",
-      "small": "equipment/distillation-process-column-420.webp",
-      "small_width": 420,
-      "detail": "equipment/distillation-process-column-crop.webp",
       "thumb": {
-        "asset": "equipment/distillation-process-column-thumb.webp",
+        "asset": "equipment/reboiler-v31-thumb.webp",
         "width": 220,
         "height": 220
       },
       "card": {
-        "asset": "equipment/distillation-process-column-card.webp",
+        "asset": "equipment/reboiler-v31-card.webp",
         "width": 624,
         "height": 459
-      }
-    }
+      },
+      "detail": "equipment/reboiler-v31-crop.webp"
+    },
+    "materials": "Select wetted and service-side materials for the process fluid, heating medium and cleaning requirements.",
+    "configuration": "Define the boil-up duty, operating conditions and vapour return arrangement."
+  },
+  {
+    "title": "Distillation Columns",
+    "kind": "column",
+    "desc": "A vertical process vessel that provides contact between vapour and liquid during separation.",
+    "cat": 2,
+    "slug": "distillation-process-column",
+    "principle": "Vapour rises through the column while liquid flows down through trays or packing. Contact between them separates components according to volatility.",
+    "application": "Fractionation, solvent recovery and purification by distillation.",
+    "features": "Column shell, supports for internals, process nozzles and access points as specified.",
+    "approved_image": {
+      "asset": "equipment/distillation-process-column-v31.webp",
+      "label": "User-supplied horizontal view",
+      "width": 1200,
+      "height": 1200,
+      "reference": "https://chatgpt.com/s/m_6b0ba2fd691c8191868ce5bcb88bea62",
+      "small": "equipment/distillation-process-column-v31-420.webp",
+      "small_width": 420,
+      "thumb": {
+        "asset": "equipment/distillation-process-column-v31-thumb.webp",
+        "width": 220,
+        "height": 220
+      },
+      "card": {
+        "asset": "equipment/distillation-process-column-v31-card.webp",
+        "width": 624,
+        "height": 459
+      },
+      "detail": "equipment/distillation-process-column-v31-crop.webp"
+    },
+    "materials": "Select shell and internal materials for the process media, cleaning method and operating temperature.",
+    "configuration": "Define the separation duty, internal arrangement, feed locations and connections to auxiliary equipment."
   },
   {
     "title": "High Pressure Vessel",
     "kind": "pressure",
-    "desc": "Fabricated containment equipment for specified industrial pressure duties.",
+    "desc": "A fabricated vessel for containing fluids at specified pressure and temperature conditions.",
     "cat": 3,
     "slug": "industrial-high-pressure-vessel",
-    "principle": "The enclosed shell and heads contain process media at the design conditions specified for the duty.",
-    "application": "Gas or liquid containment under specified conditions",
-    "features": "Shell, dished ends, support and connections",
+    "principle": "The shell and closures contain the process fluid. Connections provide charging, discharge and interfaces for instruments and protective devices as specified.",
+    "application": "Process fluid containment, pressurised storage and plant utility duties.",
+    "features": "Shell, dished ends, supports and process connections.",
     "approved_image": {
       "asset": "equipment/industrial-high-pressure-vessel-v3.webp",
       "label": "Photorealistic concept render",
@@ -217,17 +246,19 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select containment materials for fluid compatibility and the approved design basis.",
+    "configuration": "Confirm design conditions, service loads, support arrangement and inspection requirements."
   },
   {
     "title": "Stainless Steel / Mild Steel / Carbon Steel Storage Tank",
     "kind": "tank-storage",
-    "desc": "Storage tanks in specified stainless, mild or carbon steel construction.",
+    "desc": "A fabricated storage tank available in stainless steel, mild steel or carbon steel, subject to the duty.",
     "cat": 3,
     "slug": "ss-ms-cs-storage-tank",
-    "principle": "A containment shell holds liquid between upstream and downstream operations.",
-    "application": "Bulk liquid storage and process buffering",
-    "features": "Tank shell, vent connections, drain and access provisions",
+    "principle": "The tank holds process inventory and uses specified inlet, outlet and vent connections for filling and withdrawal.",
+    "application": "Storage of compatible process liquids, intermediates and utility fluids.",
+    "features": "Tank shell, vent connections, drain and access provisions.",
     "approved_image": {
       "asset": "equipment/ss-ms-cs-storage-tank-v3.webp",
       "label": "Photorealistic concept render",
@@ -242,17 +273,19 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select a material and any specified protective finish for the stored liquid and installation environment.",
+    "configuration": "Define the orientation, connection layout and access for cleaning or maintenance."
   },
   {
     "title": "Vertical / Horizontal Storage Tank",
     "kind": "horizontal-tank",
-    "desc": "Storage tanks configured to suit available space and process requirements.",
+    "desc": "A storage tank arranged vertically or horizontally to fit the installation and operating requirements.",
     "cat": 3,
     "slug": "vertical-horizontal-storage-tank",
-    "principle": "A vertical or horizontal shell stores liquid according to footprint, headroom and access constraints.",
-    "application": "Utility and process liquid storage",
-    "features": "Legs, skirt or saddles appropriate to the selected orientation",
+    "principle": "The tank receives, holds and discharges the stored material through the specified connections. Its orientation determines the support and access layout.",
+    "application": "Process inventory, buffer storage and utility liquid storage.",
+    "features": "Support legs, skirt or saddles suited to the selected orientation.",
     "approved_image": {
       "asset": "equipment/vertical-horizontal-storage-tank-v3.webp",
       "label": "Photorealistic concept render",
@@ -267,15 +300,17 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select the shell and wetted materials for the product, temperature and surroundings.",
+    "configuration": "Confirm foundation or support interfaces, drainage and access for inspection."
   },
   {
     "title": "Vertical / Horizontal Receivers",
     "slug": "vertical-horizontal-receivers",
-    "desc": "Receiver vessels arranged vertically or horizontally to fit the installation.",
-    "principle": "The vessel provides buffer volume between upstream and downstream services.",
-    "application": "Process buffer storage and compressed-gas service where specified.",
-    "features": "Vessel shell, nozzles, access and mounting provisions",
+    "desc": "A vertical or horizontal vessel for collecting process material or buffering flow between stages.",
+    "principle": "The receiver collects material from an upstream line and supplies a downstream process through dedicated connections.",
+    "application": "Intermediate collection, buffer duty and process transfer.",
+    "features": "Vessel shell, nozzles, access and mounting provisions.",
     "kind": "vertical-horizontal-receivers",
     "cat": 3,
     "approved_image": {
@@ -292,17 +327,19 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select materials for the collected fluid and any pressure, vacuum or cleaning service.",
+    "configuration": "Define the operating conditions, orientation, instrument interfaces and connection elevations."
   },
   {
     "title": "Underground Storage Tank",
     "kind": "underground",
-    "desc": "Storage tank construction for specified underground installation conditions.",
+    "desc": "A storage tank configured for below-ground installation and access from the surface.",
     "cat": 3,
     "slug": "underground-storage-tank",
-    "principle": "A below-grade vessel holds liquid with transfer and monitoring typically accessible at grade.",
-    "application": "Below-grade utility or process liquid storage",
-    "features": "Access risers, vent connections and installation-specific protection",
+    "principle": "The tank holds liquid below grade. Filling, withdrawal, venting and inspection take place through surface-accessible connections.",
+    "application": "Below-ground liquid storage where the site design supports that arrangement.",
+    "features": "Access risers, vent connections and installation-specific protection.",
     "approved_image": {
       "asset": "equipment/underground-storage-tank-v3.webp",
       "label": "Photorealistic concept render",
@@ -317,17 +354,19 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select materials and external protection for the stored fluid and site conditions.",
+    "configuration": "Confirm installation loads, groundwater conditions, access and project-specific monitoring provisions."
   },
   {
     "title": "Insulated Storage Tank",
     "kind": "tank-gmp",
-    "desc": "Storage vessels with hygienic or thermal insulation requirements as specified.",
+    "desc": "A storage tank with insulation to reduce heat transfer between the stored product and its surroundings.",
     "cat": 3,
     "slug": "gmp-insulated-tank",
-    "principle": "Insulation limits heat exchange with the surroundings while the storage shell contains the product.",
-    "application": "Temperature-sensitive process and hygienic storage duties",
-    "features": "Insulated shell, product connections and access",
+    "principle": "Insulation around the vessel slows heat gain or loss while the product is held or transferred.",
+    "application": "Temperature-sensitive liquids and process intermediates.",
+    "features": "Vessel shell, insulation, outer cladding and product connections.",
     "approved_image": {
       "asset": "equipment/gmp-insulated-tank-v3.webp",
       "label": "Photorealistic concept render",
@@ -342,47 +381,51 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select the product-contact materials and insulation for the process temperature and installation.",
+    "configuration": "Define insulation requirements, access to connections and the drainage arrangement."
   },
   {
     "title": "Rotocone Vacuum Dryer (RCVD)",
     "kind": "rcvd",
-    "desc": "Rotating conical vacuum drying equipment for suitable solid products.",
+    "desc": "A rotating double-cone dryer for batch vacuum drying of suitable solids.",
     "cat": 4,
     "slug": "rotocone-vacuum-dryer-rcvd",
-    "principle": "A rotating double-cone vessel tumbles solids under vacuum while heat reaches the product through the wall.",
-    "application": "Vacuum drying of suitable wet solids",
-    "features": "Double-cone body, rotary coupling and vacuum connection",
+    "principle": "The double cone tumbles the batch while vacuum lowers the evaporation temperature. A heating service supplies energy and the vapour is withdrawn through the vacuum connection.",
+    "application": "Drying heat-sensitive powders, intermediates and solvent-wet solids.",
+    "features": "Double-cone body, rotary coupling, drive and vacuum connection.",
     "approved_image": {
-      "asset": "equipment/rotocone-vacuum-dryer-rcvd.webp",
-      "label": "Photorealistic concept render",
-      "width": 1024,
-      "height": 683,
-      "reference": "14A",
-      "small": "equipment/rotocone-vacuum-dryer-rcvd-420.webp",
+      "asset": "equipment/rotocone-vacuum-dryer-rcvd-v31.webp",
+      "label": "User-supplied concept image",
+      "width": 1200,
+      "height": 1200,
+      "reference": "https://chatgpt.com/s/m_6b0ba8d7f73081918710b6a5c9c65f13",
+      "small": "equipment/rotocone-vacuum-dryer-rcvd-v31-420.webp",
       "small_width": 420,
-      "detail": "equipment/rotocone-vacuum-dryer-rcvd-crop.webp",
       "thumb": {
-        "asset": "equipment/rotocone-vacuum-dryer-rcvd-thumb.webp",
+        "asset": "equipment/rotocone-vacuum-dryer-rcvd-v31-thumb.webp",
         "width": 220,
-        "height": 147
+        "height": 220
       },
       "card": {
-        "asset": "equipment/rotocone-vacuum-dryer-rcvd-card.webp",
+        "asset": "equipment/rotocone-vacuum-dryer-rcvd-v31-card.webp",
         "width": 624,
         "height": 459
-      }
-    }
+      },
+      "detail": "equipment/rotocone-vacuum-dryer-rcvd-v31-crop.webp"
+    },
+    "materials": "Select product-contact materials and seals for the solids, solvent and cleaning method.",
+    "configuration": "Confirm the heating service, vacuum interface, discharge arrangement and vapour handling."
   },
   {
     "title": "Rotary Vacuum Dryer (RVD)",
     "kind": "rvd",
-    "desc": "Rotary equipment for drying under vacuum.",
+    "desc": "A rotary dryer that combines agitation or rotation with vacuum to remove moisture or solvent from a batch.",
     "cat": 4,
     "slug": "rotary-vacuum-dryer-rvd",
-    "principle": "A rotating or internally agitated chamber renews solids exposure to heated surfaces under vacuum.",
-    "application": "Drying powders and granules with limited thermal exposure",
-    "features": "Drying chamber, drive, heating and vacuum connections",
+    "principle": "The rotary mechanism redistributes the batch across heated surfaces while vacuum assists evaporation and vapour removal.",
+    "application": "Drying compatible wet solids, intermediates and solvent-bearing materials.",
+    "features": "Drying chamber, drive, heating and vacuum connections.",
     "approved_image": {
       "asset": "equipment/rotary-vacuum-dryer-rvd-v3.webp",
       "label": "Photorealistic concept render",
@@ -397,17 +440,19 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select chamber materials and seals for the product, solvent and cleaning conditions.",
+    "configuration": "Define the solids behaviour, heating arrangement, vapour removal and discharge method."
   },
   {
     "title": "Fluid Bed Dryer (FBD)",
     "kind": "fbd",
-    "desc": "Drying equipment using a fluidized bed of particles.",
+    "desc": "A dryer that uses conditioned air to fluidise and dry suitable particulate solids.",
     "cat": 4,
     "slug": "fluid-bed-dryer-fbd",
-    "principle": "Air passes through a distributor and suspends particles, carrying away moisture.",
-    "application": "Drying granules and powders suited to fluidization",
-    "features": "Air distributor, product bowl and exhaust filtration",
+    "principle": "Air enters through a distributor and suspends the particles. Moisture transfers to the air stream and exits through the exhaust system.",
+    "application": "Drying granules and other compatible particulate solids.",
+    "features": "Product bowl, air distributor and exhaust filtration.",
     "approved_image": {
       "asset": "equipment/fluid-bed-dryer-fbd-v3.webp",
       "label": "Photorealistic concept render",
@@ -422,17 +467,19 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select contact surfaces and filter materials for the batch and cleaning requirements.",
+    "configuration": "Confirm the particle properties, air conditions, exhaust handling and cleaning access."
   },
   {
     "title": "Vacuum Tray Dryer (VTD)",
     "kind": "vtd",
-    "desc": "Tray-based drying equipment operating under specified vacuum conditions.",
+    "desc": "A tray-based batch dryer for removing moisture or solvent from static layers under vacuum.",
     "cat": 4,
     "slug": "vacuum-tray-dryer-vtd",
-    "principle": "Product rests on trays in an evacuated heated chamber, reducing the temperature needed for evaporation.",
-    "application": "Static batch drying of heat-sensitive solids",
-    "features": "Vacuum chamber, shelves, trays and sealed door",
+    "principle": "Trays hold the product on heated shelves inside a sealed chamber. Vacuum lowers the evaporation temperature and provides a path for vapour removal.",
+    "application": "Drying heat-sensitive batches and solids that should remain on stationary trays.",
+    "features": "Vacuum chamber, heated shelves, trays and a sealed loading door.",
     "approved_image": {
       "asset": "equipment/vacuum-tray-dryer-vtd-v3.webp",
       "label": "Photorealistic concept render",
@@ -447,17 +494,19 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select trays, shelves and seals for the material, solvent and cleaning process.",
+    "configuration": "Confirm the tray arrangement, heat source, vacuum service and vapour handling."
   },
   {
     "title": "Air Tray Dryer",
     "kind": "hot-air",
-    "desc": "Tray drying equipment using heated air circulation.",
+    "desc": "A tray dryer that circulates heated air over product spread on stationary trays.",
     "cat": 4,
     "slug": "hot-air-tray-dryer",
-    "principle": "Heated air circulates across trays and carries away evaporated moisture.",
-    "application": "Batch drying of suitable powders, granules or solids",
-    "features": "Insulated chamber, tray racks and recirculating air path",
+    "principle": "Heated air passes around the trays, picks up moisture and leaves through the exhaust or recirculation path.",
+    "application": "Batch drying of suitable solids, granules and intermediate materials.",
+    "features": "Insulated chamber, tray racks, heating arrangement and air circulation path.",
     "approved_image": {
       "asset": "equipment/hot-air-tray-dryer-v3.webp",
       "label": "Photorealistic concept render",
@@ -472,17 +521,19 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select tray and chamber materials for the product, cleaning method and temperature.",
+    "configuration": "Define the tray layout, airflow arrangement, heat source and exhaust requirements."
   },
   {
     "title": "Agitated Nutsche Filter Dryer (ANFD)",
     "kind": "anfd",
-    "desc": "Equipment integrating solid-liquid filtration, washing and drying duties.",
+    "desc": "An enclosed vessel for filtration, cake washing and drying in a single batch operation.",
     "cat": 4,
     "slug": "agitated-nutsche-filter-dryer-anfd",
-    "principle": "Pressure differential draws liquid through a filter plate. An agitator can redistribute cake for washing and drying.",
-    "application": "Solid–liquid separation, cake washing and vacuum drying",
-    "features": "Filter plate, sealed vessel, lift drive and cake discharge",
+    "principle": "Slurry is filtered through a supported medium. An agitator can redistribute the cake during washing or drying and assist discharge.",
+    "application": "Solid–liquid separation, cake washing and vacuum drying where specified.",
+    "features": "Filter plate, sealed vessel, lifting agitator and cake discharge.",
     "approved_image": {
       "asset": "equipment/agitated-nutsche-filter-dryer-anfd-v3.webp",
       "label": "Photorealistic concept render",
@@ -497,15 +548,17 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select wetted materials, filter medium and seals for the slurry, solvent and cleaning service.",
+    "configuration": "Confirm the filtration duty, agitation, washing, drying and discharge requirements."
   },
   {
     "title": "Nutsche Filter (NF)",
     "slug": "nutsche-filter-nf",
-    "desc": "Batch solid-liquid separation through a supported filter medium.",
-    "principle": "Pressure differential drives liquid through the filter medium while solids remain as cake.",
-    "application": "Separation and washing of solids in chemical or pharmaceutical processing.",
-    "features": "Filter vessel, supported filter medium and filtrate outlet",
+    "desc": "A batch filter that separates suspended solids from liquid across a supported filter medium.",
+    "principle": "A pressure difference draws or pushes liquid through the medium while the retained solids form a cake.",
+    "application": "Slurry clarification, solids recovery and cake washing where specified.",
+    "features": "Filter vessel, supported filter medium and filtrate outlet.",
     "kind": "nutsche-filter",
     "cat": 4,
     "approved_image": {
@@ -522,17 +575,19 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select wetted surfaces and filter media for the slurry and separation duty.",
+    "configuration": "Confirm the driving pressure, medium, filtrate routing and cake removal method."
   },
   {
     "title": "Ribbon Blender",
     "kind": "ribbon",
-    "desc": "Horizontal blending equipment for compatible powders and bulk solids.",
+    "desc": "A horizontal mixer for blending compatible powders and bulk solids in a trough.",
     "cat": 5,
     "slug": "ribbon-blender",
-    "principle": "Inner and outer helical ribbons move powder in opposing axial directions within a trough.",
-    "application": "Dry powder blending and compatible low-liquid formulations",
-    "features": "Trough, ribbon shaft, drive and discharge gate",
+    "principle": "A rotating shaft carries helical ribbons that move material in opposing directions along the trough and redistribute it across the batch.",
+    "application": "Dry powder blends and compatible formulations with limited liquid addition.",
+    "features": "Trough, ribbon shaft, drive and discharge gate.",
     "approved_image": {
       "asset": "equipment/ribbon-blender-v3.webp",
       "label": "Photorealistic concept render",
@@ -552,17 +607,19 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select product-contact surfaces and shaft seals for the blend and cleaning requirements.",
+    "configuration": "Confirm powder flow, loading, discharge and access for cleaning."
   },
   {
     "title": "Octagonal Blender",
     "kind": "octagonal",
-    "desc": "Rotating octagonal vessel for bulk material blending.",
+    "desc": "A rotating blender with a faceted chamber for tumbling suitable powders and granules.",
     "cat": 5,
     "slug": "octagonal-blender",
-    "principle": "The rotating polygonal chamber lifts and tumbles particles to redistribute them.",
-    "application": "Gentle blending of free-flowing powders or granules",
-    "features": "Faceted chamber, trunnion mounts and discharge",
+    "principle": "The faceted shell lifts and cascades material as it turns, redistributing the charge through repeated changes in orientation.",
+    "application": "Batch blending of compatible powders and granules.",
+    "features": "Faceted chamber, trunnion mounts, drive and discharge connection.",
     "approved_image": {
       "asset": "equipment/octagonal-blender-v3.webp",
       "label": "Photorealistic concept render",
@@ -577,17 +634,19 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select contact materials and seals for the blend and the required cleaning method.",
+    "configuration": "Confirm loading and discharge interfaces, batch characteristics and access."
   },
   {
     "title": "Double Cone Blender",
     "kind": "double-cone",
-    "desc": "Rotating double-cone equipment for blending powders and granules.",
+    "desc": "A tumble blender for batch mixing of suitable powders and granules in a double-conical chamber.",
     "cat": 5,
     "slug": "double-cone-blender",
-    "principle": "Two opposed cones continuously divide and recombine the powder bed as the vessel rotates.",
-    "application": "Dry blending of flowable materials",
-    "features": "Double-conical body, supports and charge/discharge ports",
+    "principle": "Rotation causes the charge to divide and recombine through the two cones, promoting redistribution without an internal mixing shaft.",
+    "application": "Blending compatible free-flowing powders and granules.",
+    "features": "Double-conical chamber, supports, drive and charging and discharge ports.",
     "approved_image": {
       "asset": "equipment/double-cone-blender-v3.webp",
       "label": "Photorealistic concept render",
@@ -602,6 +661,8 @@
         "width": 624,
         "height": 459
       }
-    }
+    },
+    "materials": "Select product-contact materials and closure seals to suit the blend and cleaning method.",
+    "configuration": "Confirm batch behaviour, connection layout, cleaning access and discharge arrangement."
   }
 ]

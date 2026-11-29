@@ -7,7 +7,7 @@
   [
     "heat-exchangers",
     "Heat Exchangers",
-    "Equipment for indirect heat transfer and process heating."
+    "Equipment for indirect process heating, cooling and heat recovery."
   ],
   [
     "columns",
@@ -17,12 +17,12 @@
   [
     "vessels-tanks",
     "Vessels & Tanks",
-    "Process containment, storage and receiver configurations."
+    "Vessels and tanks for process containment, storage and collection."
   ],
   [
     "dryers-filtration",
     "Dryers & Filtration",
-    "Vacuum, thermal and air-based processing equipment."
+    "Equipment for batch drying and solid–liquid separation."
   ],
   [
     "mixers-blenders",
