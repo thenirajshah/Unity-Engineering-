@@ -215,11 +215,11 @@ if (enquiry) {
     }
     const body = encodeURIComponent(lines.join('\n'));
     if (event.submitter?.value === 'whatsapp') {
-      window.open('https://wa.me/919934969351?text=' + body, '_blank', 'noopener,noreferrer');
+      window.open('https://wa.me/919898828701?text=' + body, '_blank', 'noopener,noreferrer');
       status.textContent = 'Review and send the draft in WhatsApp.';
     } else {
       const email = document.createElement('a');
-      email.href = 'mailto:Nirajkumarshah17@gmail.com?subject=Unity%20Engineering%20equipment%20enquiry&body=' + body;
+      email.href = 'mailto:info@unityengineering.in?subject=Unity%20Engineering%20equipment%20enquiry&body=' + body;
       status.textContent = 'Review and send the draft in your email app.';
       email.click();
     }

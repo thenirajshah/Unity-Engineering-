@@ -85,7 +85,7 @@ for p in products:
     assert f'/assets/{approved["asset"]}' in content
     assert approved['label'] in content and 'Image pending' not in content
     assert 'Zoom equipment image' in content
-    assert 'https://wa.me/919934969351?text=' in content
+    assert 'https://wa.me/919898828701?text=' in content
     for heading in ('Working principle','Industrial applications','Construction features','Material options','Technical specifications'):
         assert heading in content, (p['slug'],heading)
 for slug,*_ in cats:
