@@ -23,3 +23,13 @@ For accepted new studio concepts, export optimized WebP images at their native c
 - Newly generated sheet cells deliver at up to 619 pixels per side. The hero is 1536 pixels wide. The original generation sheets stay out of the public site and repository.
 
 The visual review identified plausible equipment categories and recognizable assemblies. It does not verify manufacturing drawings, model geometry, materials, pressure ratings or configurations. No company-photo or drawing approval was supplied for this release.
+
+## Equipment comparison audit
+
+The hero uses the framed Jacketed Reactor image from the owner-supplied archive. Its original project and engineering specifications remain unverified. The catalogue also includes owner-supplied depictions of the heat exchangers, reboiler, distillation column and RCVD, plus a separate gallery view of a limpet coil vessel. The asset manifest records the image sources.
+
+The approved equipment data and supplied reference archives contain no verified pairing of a fabrication photograph with a drawing of the same machine, configuration and orientation. The fabrication-workflow drawing is a concept image. Product component crops are details of their source images. Neither provides a matching manufacturing drawing.
+
+To publish a comparison, add `approved_image.verified_comparison` to the existing product record after checking the physical unit, orientation, alignment and rights. Set `verified` to true. Provide the local raster `drawing` path under `equipment/`, its `width` and `height`, and evidence in `photo_reference` and `drawing_reference`. The photo is the product's approved full view when provided and its primary image otherwise. The frame sizes must match, and the reference evidence should link the image pair to the same unit. Products without verified pairs display their existing images and zoom.
+
+The industrial hierarchy and drawing-to-photo interaction were informed by [CO²NCRETE](https://www.co2ncrete.in/). The Unity Engineering site uses its own branding, layout, equipment imagery and code.

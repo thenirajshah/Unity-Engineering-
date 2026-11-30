@@ -18,6 +18,8 @@ PRODUCTS = json.loads(Path('src/products.json').read_text())
 CATEGORIES = json.loads(Path('src/categories.json').read_text())
 PAGES = json.loads(Path('src/pages.json').read_text())
 SHOWCASE = ['reactor-limpet', 'exchanger', 'anfd']
+HERO_PRODUCT = next(p for p in PRODUCTS if p['kind'] == 'reactor-jacket')
+EQUIPMENT_ENQUIRY = 'Enquire about this equipment'
 INDUSTRIES = json.loads(Path('src/industries.json').read_text())
 LEGACY_CATEGORY = '/products/categories/heat-exchangers-columns/'
 EMAIL = 'info@unityengineering.in'
@@ -49,16 +51,43 @@ def whatsapp(p):
         f'Hello Unity Engineering, I would like to enquire about {p["title"]}.'
     )
 
+def equipment_asset(asset):
+    root = Path('public/assets/equipment').resolve()
+    path = (Path('public/assets') / asset).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
+        raise ValueError(f'Invalid equipment asset: {asset}')
+    return '/assets/equipment/' + quote(path.relative_to(root).as_posix())
+
 def image(p):
     approval = p.get('approved_image')
-    if approval:
-        asset = approval['asset']
-        root = Path('public/assets/equipment').resolve()
-        path = (Path('public/assets') / asset).resolve()
-        if not path.is_relative_to(root) or not path.is_file():
-            raise ValueError(f'Invalid approved image for {p["slug"]}')
-        return '/assets/equipment/' + quote(path.relative_to(root).as_posix())
-    return ''
+    return equipment_asset(approval['asset']) if approval else ''
+
+def verified_drawing(p):
+    approval = p['approved_image']
+    pair = approval.get('verified_comparison')
+    if not pair or pair.get('verified') is not True:
+        return None
+
+    photo = approval.get('full', approval)
+    dimensions = (pair.get('width'), pair.get('height'))
+    if (not pair.get('photo_reference') or not pair.get('drawing_reference')
+            or dimensions != (photo['width'], photo['height'])
+            or Path(pair['drawing']).suffix.lower() not in ('.png', '.webp')):
+        raise ValueError(f'Invalid verified drawing/photo pair for {p["slug"]}')
+    equipment_asset(photo['asset'])
+    return equipment_asset(pair['drawing']), *dimensions
+
+def photo_comparison(p, drawing, photo):
+    path, width, height = drawing
+    return f'''<div class="equipment-comparison" data-equipment-comparison>
+<div class="comparison-frame">
+<div class="comparison-photo">{photo}</div>
+<img class="comparison-drawing" src="{e(path)}" width="{width}" height="{height}" alt="Technical drawing of {e(p['title'])}" loading="lazy" decoding="async" hidden>
+</div>
+<div class="comparison-controls gallery-controls" role="group" aria-label="Equipment views for {e(p['title'])}" hidden>
+<button type="button" data-equipment-view="drawing" aria-pressed="false">Drawing</button>
+<button type="button" data-equipment-view="photo" aria-pressed="true">Photo</button>
+</div></div>'''
 
 def pic(p, style='', eager=False, variant='primary',
         sizes='(max-width: 700px) 90vw, (max-width: 1024px) 45vw, 36vw'):
@@ -137,7 +166,7 @@ def page(path, title, summary, content, trail=(), structured=None):
     canonical = f'<link rel="canonical" href="{e(SITE+path)}"><meta property="og:url" content="{e(SITE+path)}">' if SITE else '<meta name="robots" content="noindex">'
     if path == '/404.html':
         canonical = '<meta name="robots" content="noindex">'
-    default_social = '/assets/v3/process-tanks-stock-1080.webp' if path == '/' else '/assets/v3/social.webp'
+    default_social = image(HERO_PRODUCT) if path == '/' else '/assets/v3/social.webp'
     social = SITE + (structured['image'].removeprefix(SITE) if structured and structured.get('image') else default_social)
     page_type = 'home' if path == '/' else ('catalogue-page' if path == '/products/' else 'inner')
     if structured:
@@ -145,13 +174,12 @@ def page(path, title, summary, content, trail=(), structured=None):
     bread = ''
     if path not in ('/', '/404.html'):
         bread = f'<nav class="shell breadcrumb" aria-label="Breadcrumb">{links([("/", "Home"), *((href,e(name)) for href,name in trail)], "")}<span aria-current="page">{e(title)}</span></nav>'
-    preload = '<link rel="preload" as="image" href="/assets/v3/process-tanks-stock-mobile.webp" media="(max-width: 700px)" fetchpriority="high">' if path == '/' else ''
     document = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(label)}</title><meta name="description" content="{e(summary)}">
 <meta property="og:title" content="{e(label)}"><meta property="og:description" content="{e(summary)}"><meta property="og:type" content="website">
 <meta property="og:site_name" content="Unity Engineering"><meta property="og:locale" content="en_IN">
 <meta property="og:image" content="{e(social)}"><meta name="twitter:card" content="summary_large_image">{canonical}
-{preload}<link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/site.css?v={ASSET_VERSION['css']}">
+<link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/site.css?v={ASSET_VERSION['css']}">
 <script type="application/ld+json">{json.dumps(schema, ensure_ascii=False).replace('<',chr(92)+'u003c')}</script><script src="/assets/site.js?v={ASSET_VERSION['js']}" defer></script>
 </head><body class="{page_type}">{header(path)}<main id="main" tabindex="-1">{bread}{content}</main>{footer()}</body></html>'''
     out = DIST / path.strip('/')
@@ -170,12 +198,19 @@ def card(p, preview=False, large=False):
     search = e(' '.join([p['title'],p['desc'],p['kind'],CATEGORIES[p['cat']][1],*p.get('aliases', [])]), quote=True)
     quick = (f'<button class="link preview" type="button" data-image="{e(image(p))}" data-title="{e(p["title"])}" data-detail="{e(p["desc"])}" hidden>Quick preview</button>' if preview else '')
     heading = 'h2' if preview else 'h3'
-    photo = pic(p, sizes='(max-width: 700px) 92vw, (max-width: 1712px) 45vw, 764px') if large else pic(p, variant='card')
-    return f'''<article class="card" data-category="{p["cat"]}" data-search="{search}">
-<a class="card-image" href="{url(p)}" tabindex="-1" aria-hidden="true">{photo}</a>
+    sizes = '(max-width: 700px) 92vw, (max-width: 1712px) 45vw, 764px'
+    drawing = verified_drawing(p)
+    if drawing:
+        variant = 'full' if 'full' in p['approved_image'] else 'primary'
+        visual = photo_comparison(p, drawing, pic(p, variant=variant, sizes=sizes))
+    else:
+        photo = pic(p, sizes=sizes) if large else pic(p, variant='card')
+        visual = f'<a class="card-image" href="{url(p)}" tabindex="-1" aria-hidden="true">{photo}</a>'
+    return f'''<article class="card" data-reveal data-category="{p["cat"]}" data-search="{search}">
+{visual}
 <div class="card-body"><p class="kicker">{e(CATEGORIES[p["cat"]][1])}</p><{heading}><a href="{url(p)}">{e(p["title"])}</a></{heading}>
 <p>{e(p["desc"])}</p>
-<div class="card-actions"><a href="{url(p)}">View details <span class="arrow-up" aria-hidden="true"></span></a>{quick}<a href="{quoteurl(p)}">Request quotation</a></div></div></article>'''
+<div class="card-actions"><a href="{url(p)}">View details <span class="arrow-up" aria-hidden="true"></span></a>{quick}<a class="card-enquiry" href="{quoteurl(p)}">{EQUIPMENT_ENQUIRY}</a></div></div></article>'''
 
 def cards(products, preview=False, large=False):
     style = 'cards large-photos' if large else 'cards'
@@ -193,8 +228,12 @@ def product_gallery(p):
     primary = '/assets/' + full['asset'] if full else image(p)
     photo = pic(p, eager=True, variant='full' if full else 'primary')
     figure_class = 'product-image product-image--landscape' if full else 'product-image'
+    drawing = verified_drawing(p)
+    visual = f'<a class="product-image-link" href="{e(primary)}" aria-label="Zoom equipment image">{photo}</a>'
+    if drawing:
+        visual = photo_comparison(p, drawing, visual)
     variants = [('Full equipment', primary)]
-    if p['approved_image'].get('detail'):
+    if not drawing and approval.get('detail'):
         variants.append(('Component detail', '/assets/' + p['approved_image']['detail']))
     thumbs = ''
     if len(variants) > 1:
@@ -202,9 +241,12 @@ def product_gallery(p):
             f'<button type="button" data-gallery-src="{e(path)}" aria-pressed="{str(i == 0).lower()}">{e(label)}</button>'
             for i, (label, path) in enumerate(variants)
         ) + '</div>'
+    detail_link = ''
+    if drawing and approval.get('detail'):
+        detail_link = f'<a class="comparison-detail" href="/assets/{e(approval["detail"])}">Open component detail</a>'
     return f'''<figure class="{figure_class}" id="product-photos" data-product-gallery>
-<a class="product-image-link" href="{e(primary)}" aria-label="Zoom equipment image">{photo}</a>
-{thumbs}
+{visual}
+{thumbs}{detail_link}
 <dialog class="image-dialog" aria-label="Equipment image"><form method="dialog"><button class="btn outline" type="submit">Close image</button></form>
 <img width="{(full or approval)['width']}" height="{(full or approval)['height']}" alt="" hidden></dialog></figure>'''
 
@@ -223,13 +265,14 @@ def process_sequence(stages):
     ) + '</ol>'
 
 def build_home():
+    hero_photo = pic(HERO_PRODUCT, eager=True, sizes='(max-width: 700px) 92vw, (max-width: 1700px) 43vw, 700px')
     hero = f'''<section class="hero">
-<picture class="hero-art"><source media="(max-width: 700px)" srcset="/assets/v3/process-tanks-stock-mobile.webp"><img src="/assets/v3/process-tanks-stock-hero.webp" srcset="/assets/v3/process-tanks-stock-1080.webp 1080w, /assets/v3/process-tanks-stock-hero.webp 1536w" sizes="(min-width: 1550px) 1162px, (min-width: 1140px) 75vw, 855px" width="1536" height="1024" alt="Stainless steel process tanks in a brewery" fetchpriority="high"></picture>
-<div class="shell hero-layout"><div class="hero-copy"><p class="kicker hero-kicker">Process equipment fabrication</p>
-<h1>Engineered for<br>precision.<br><em>Built for industry.</em></h1>
-<p class="lede">Custom process equipment for pharmaceutical, chemical and industrial applications, fabricated in Ankleshwar, Gujarat.</p>
-<div class="actions">{button('/products/', 'Explore equipment')}<a class="hero-enquiry" href="/equipment-lookbook/">Equipment lookbook <span class="arrow-up" aria-hidden="true"></span></a></div></div>
-<div class="hero-visual" aria-hidden="true"></div></div></section>
+<div class="shell hero-layout"><div class="hero-copy">
+<h1>Pharmaceutical &amp; Chemical <em>Process Equipment</em></h1>
+<p class="lede">Unity Engineering fabricates reactors, heat exchangers, vessels and other process equipment in Ankleshwar, Gujarat.</p>
+<div class="actions">{button('/products/', 'Explore Equipment')}{button('/quotation/', 'Request a Quote', 'outline')}</div></div>
+<figure class="hero-art"><div class="hero-image">{hero_photo}</div><figcaption><a href="{url(HERO_PRODUCT)}">{e(HERO_PRODUCT['title'])} <span class="arrow-up" aria-hidden="true"></span></a></figcaption></figure>
+</div></section>
 <div class="hero-facts"><div class="shell statbar"><div><b>2006</b><span>Established</span></div><div><b>{len(PRODUCTS)}</b><span>Equipment entries</span></div><div class="stat-location"><span>Fabrication location</span>ANKLESHWAR GIDC, GUJARAT</div></div></div>'''
     about = f'''<div class="shell home-intro" data-reveal><div><p class="kicker">Unity Engineering</p><h2>Built around your process.</h2></div><div><p class="lede">We fabricate equipment for reaction, heat transfer, separation and batch processing. Operating conditions, materials and plant interfaces guide the configuration from the first enquiry.</p>{button('/about/', 'About Unity Engineering', 'outline')}</div></div>'''
     body = hero + '<section class="light intro-band">'+about+'</section>'
@@ -301,14 +344,14 @@ def build_products():
         title = p['title']
         gallery = product_gallery(p)
         tech = f'''<div class="detail-grid"><div class="engineering-copy"><h3>Working principle</h3><p>{e(p['principle'])}</p><h3>Industrial applications</h3><p>{e(p['application'])}</p><h3>Construction features</h3><p>{e(p['features'])}</p></div>
-<div class="spec-panel"><h3>Technical specifications</h3><dl class="tech spec-rows">
+<div class="spec-panel"><h3>Technical specifications</h3><p class="spec-context">Final values are agreed for each project.</p><dl class="tech spec-rows">
 <div><dt>Configuration</dt><dd>Application-specific geometry and process interfaces</dd></div>
 <div><dt>Design pressure and temperature</dt><dd>Established for each project based on the process and service conditions.</dd></div>
 <div><dt>Material options</dt><dd>{e(p['materials'])}</dd></div>
 <div><dt>Customisation</dt><dd>{e(p['configuration'])}</dd></div>
 <div><dt>Inspection and acceptance</dt><dd>Defined in the agreed inspection and acceptance plan.</dd></div></dl><a href="/engineering/">Explore the engineering basis</a></div></div>'''
         related = [other for other in PRODUCTS if other is not p and other['cat'] == p['cat']][:3]
-        product_quote = button(quoteurl(p),'Request quotation for this equipment') + button(whatsapp(p), 'Enquire on WhatsApp', 'outline')
+        product_quote = button(quoteurl(p), EQUIPMENT_ENQUIRY) + button(whatsapp(p), 'Enquire on WhatsApp', 'outline')
         detail_links = [('#engineering','Engineering details'), ('#product-photos','Equipment photos')]
         lead = f'''<section class="shell product-hero"><div>
 <p class="kicker">{e(CATEGORIES[p['cat']][1])}</p><h1>{e(title)}</h1><p class="lede">{e(p['desc'])}</p>
