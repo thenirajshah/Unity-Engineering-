@@ -1,19 +1,23 @@
 """Build the visual editor's snapshots and apply its structured overrides."""
 from collections import Counter
+from hashlib import sha256
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 import json
 import re
+from studio_design import DESIGN_SCHEMA, css_rule, declarations
 
 VOID = set('area base br col embed hr img input link meta param source track wbr'.split())
 TEXT = set('h1 h2 h3 h4 p a address figcaption span b strong em summary li small dt dd'.split())
-BLOCKED_CLASSES = {'cards', 'category-grid', 'gallery-grid', 'mega-grid', 'lineup', 'breadcrumb', 'brand', 'equipment-comparison', 'editor-page-links'}
+BLOCKED_CLASSES = {'cards', 'category-grid', 'gallery-grid', 'mega-grid', 'lineup', 'breadcrumb', 'brand', 'equipment-comparison', 'editor-page-links', 'editor-page-menu'}
 PRESETS = {
     'text': ('Text section', 'Write a short introduction or add more detail here.', 'neutral'),
     'image': ('Image and text', 'Explain what visitors are looking at.', 'neutral'),
     'action': ('Call to action', 'Give visitors a clear next step.', 'graphite'),
+    'features': ('Feature cards', 'Highlight services, capabilities or benefits.', 'neutral'),
+    'faq': ('Frequently asked questions', 'Answer common customer questions.', 'neutral'),
 }
 ACCENTS = {'orange', 'blue', 'forest'}
 ASSET_PREFIX = '/assets/'
@@ -122,6 +126,27 @@ class SiteEditor:
         self.directory = root / 'admin/editor-data'
         self.directory.mkdir(parents=True, exist_ok=True)
         self.routes = []
+        self.design_rules = []
+        self.theme = declarations(config.get('theme', {}), 'theme')
+        if self.theme:
+            self.design_rules.append(css_rule('body[data-studio-theme]', self.theme))
+
+    def section_attrs(self, path, key, design, locked):
+        attrs = {}
+        properties = declarations(design, 'section')
+        if properties:
+            token = sha256(f'{path} {key}'.encode()).hexdigest()[:16]
+            attrs['data-studio-section'] = token
+            self.design_rules.append(css_rule(f'[data-studio-section="{token}"]', properties))
+        for name, attr in (('background', 'bg'), ('text', 'text'), ('accent', 'accent'), ('padding', 'pad')):
+            if name in design:
+                attrs['data-studio-' + attr] = None
+        if design.get('align') in {'left', 'center', 'right'}:
+            attrs['data-studio-align'] = design['align']
+        visibility = design.get('visibility')
+        if not locked and visibility in {'desktop', 'mobile'}:
+            attrs['data-studio-visibility'] = visibility
+        return attrs
 
     def render(self, path, title, html, *, template_file=None, snapshot=True):
         document = Document(html)
@@ -157,6 +182,9 @@ class SiteEditor:
 
         config = self.config.get('pages', {}).get(path, {})
         styles = config.get('styles', {})
+        section_design = config.get('design', {})
+        decorations = {key: self.section_attrs(path, key, section_design[key], groups[key]['locked'])
+                       for key in sections if key in section_design}
         hidden = config.get('hidden', [])
         global_fields = self.config.get('global', {})
         page_fields = config.get('fields', {})
@@ -171,7 +199,7 @@ class SiteEditor:
                 raise ValueError('Invalid or duplicate editor section ID')
             if block['type'] not in PRESETS:
                 raise ValueError('Invalid editor section type')
-            blocks[key] = self.render_block(block)
+            blocks[key] = self.render_block(block, self.section_attrs(path, key, section_design.get(key, {}), False))
 
         def opening(node, template):
             attrs = dict(node.attrs)
@@ -185,15 +213,26 @@ class SiteEditor:
                 if key:
                     attrs['data-editor-section'] = key
             if not template and key:
+                if decorations.get(key):
+                    attrs.update(decorations[key])
+                    changed = True
                 if key in hidden and not groups[key]['locked']:
                     attrs['hidden'] = None
                     changed = True
                 if styles.get(key) in {'neutral', 'graphite'}:
                     attrs['data-editor-surface'] = styles[key]
                     changed = True
-            if not template and node.tag == 'body' and accent != 'orange':
-                attrs['data-editor-accent'] = accent
-                changed = True
+            if not template and node.tag == 'body':
+                if accent != 'orange':
+                    attrs['data-editor-accent'] = accent
+                    changed = True
+                if self.theme:
+                    attrs['data-studio-theme'] = None
+                    changed = True
+                for prop, attr in (('--studio-dark-text', 'dark-text'), ('--accent', 'link')):
+                    if prop in self.theme:
+                        attrs['data-studio-' + attr] = None
+                        changed = True
             if not template and binding:
                 field, defaults, group = binding
                 override = (global_fields if group in {'header', 'footer'} else page_fields).get(field, {})
@@ -261,7 +300,7 @@ class SiteEditor:
             (self.directory / (filename + '.json')).write_text(json.dumps(data, ensure_ascii=False))
         return render_node(document.root, False)
 
-    def render_block(self, block):
+    def render_block(self, block, attrs):
         heading, description, default_style = PRESETS[block['type']]
         style = block.get('style', default_style)
         if style not in {'neutral', 'graphite'}:
@@ -276,15 +315,32 @@ class SiteEditor:
             href = block.get('href', '/quotation/')
             if not safe_link(href):
                 raise ValueError('Invalid editor block link')
-            action = f'<a class="btn" href="{escape(href, quote=True)}">{escape(block.get("button", "Request a Quote"))}</a>'
-        return (f'<section class="band editor-block" data-editor-surface="{style}"><div class="shell editor-block-layout">'
+            button_class = 'btn outline' if block.get('variant') == 'outline' else 'btn'
+            action = f'<a class="{button_class}" href="{escape(href, quote=True)}">{escape(block.get("button", "Request a Quote"))}</a>'
+        items = ''
+        if block['type'] in {'faq', 'features'}:
+            entries = block.get('items', [])
+            markup = []
+            for entry in entries:
+                title = escape(entry['title'])
+                copy = escape(entry['copy'])
+                if block['type'] == 'faq':
+                    markup.append(f'<details><summary>{title}</summary><p>{copy}</p></details>')
+                else:
+                    markup.append(f'<article><h3>{title}</h3><p>{copy}</p></article>')
+            items = f'<div class="studio-block-items studio-{block["type"]}">{"".join(markup)}</div>'
+        attrs.update({'class': 'band editor-block', 'data-editor-surface': style})
+        if block['type'] == 'image' and block.get('layout') == 'image-first':
+            attrs['data-studio-layout'] = 'image-first'
+        return (attrs_tag('section', attrs) + '<div class="shell editor-block-layout">'
                 f'<div><h2>{escape(block.get("heading", heading))}</h2>'
-                f'<p class="lede">{escape(block.get("description", description))}</p>{action}</div>{image}</div></section>')
+                f'<p class="lede">{escape(block.get("description", description))}</p>{action}</div>{image}{items}</div></section>')
 
     def finish(self, reserved):
+        (self.root / 'assets/studio-design.css').write_text('\n'.join(self.design_rules))
         assets = sorted('/' + image.relative_to(self.root).as_posix() for image in (self.root / 'assets').rglob('*')
                         if image.is_file() and image.suffix.lower() in {'.png', '.webp', '.jpg', '.jpeg', '.avif'}
                         and not re.search(r'-(small|thumb|card|crop|420|260)\.', image.name))
         (self.directory / 'index.json').write_text(json.dumps({
-            'routes': self.routes, 'reserved': reserved, 'assets': assets, 'presets': PRESETS, 'published': self.config
+            'routes': self.routes, 'reserved': reserved, 'assets': assets, 'presets': PRESETS, 'design': DESIGN_SCHEMA, 'published': self.config
         }, ensure_ascii=False))

@@ -138,11 +138,13 @@ def header(path):
     current = ' class="active"' if path.startswith('/products/') or path == '/equipment-lookbook/' else ''
     product = next((product for product in PRODUCTS if url(product) == path), None)
     enquiry_url = quoteurl(product) if product else '/quotation/'
+    extra = links([(page, e(settings['title'])) for page, settings in NEW_PAGES.items() if settings.get('header')], path)
+    more_pages = f'<details class="editor-page-menu"{" hidden" if not extra else ""}><summary>More</summary><div class="editor-page-menu-links">{extra}</div></details>'
     return f'''<a class="skip" href="#main">Skip to content</a><header class="header" id="top">
 <div class="nav shell">{brand()}<button type="button" class="menu-button" aria-expanded="false" aria-controls="navigation">Menu</button>
 <nav id="navigation" aria-label="Primary navigation">{links([("/", "Home"), ("/about/", "About")],path)}
 <details class="mega"><summary{current}>Products</summary><div class="mega-panel"><div class="shell"><div class="mega-lead"><a class="menu-cat" href="/products/">Browse full catalogue <span class="arrow-up" aria-hidden="true"></span></a><a href="/equipment-lookbook/">Equipment lookbook</a><a href="/catalogue/">Download PDF</a></div><div class="mega-grid">{mega}</div></div></div></details>
-{links([("/manufacturing/","Manufacturing"),("/industries/","Industries"),("/gallery/","Gallery"),("/contact/","Contact")], path)}
+{links([("/manufacturing/","Manufacturing"),("/industries/","Industries"),("/gallery/","Gallery"),("/contact/","Contact")], path)}{more_pages}
 <a class="drawer-quote" href="{e(enquiry_url)}">Request a Quote</a></nav>
 {button(enquiry_url, 'Request a Quote', 'nav-quote')}</div></header>'''
 
@@ -157,6 +159,13 @@ def footer():
 
 def page(path, title, summary, content, trail=(), structured=None, *, editor_template=None, custom=False):
     label = title + ' | Unity Engineering' if path != '/' else title
+    seo = editor_config.get('pages', {}).get(path, {}).get('seo', {})
+    label = seo.get('title', label)
+    summary = seo.get('description', summary)
+    if not isinstance(label, str) or not label.strip() or len(label) > 160:
+        raise ValueError(f'Invalid page title for {path}')
+    if not isinstance(summary, str) or not summary.strip() or ('description' in seo and len(summary) > 200):
+        raise ValueError(f'Invalid page description for {path}')
     schema = [{"@context":"https://schema.org", "@type":"Organization", "name":"Unity Engineering",
                "foundingDate":"2006", "telephone":"+919898828701", "email":EMAIL,
                "address":{"@type":"PostalAddress","streetAddress":"Plot No. 5122, 4th S Rd, Ankleshwar GIDC","addressLocality":"Ankleshwar","addressRegion":"Gujarat","postalCode":"393002","addressCountry":"IN"}}]
@@ -169,6 +178,8 @@ def page(path, title, summary, content, trail=(), structured=None, *, editor_tem
     if structured:
         schema.append(structured)
     canonical = f'<link rel="canonical" href="{e(SITE+path)}"><meta property="og:url" content="{e(SITE+path)}">' if SITE else '<meta name="robots" content="noindex">'
+    if SITE and seo.get('noindex') is True:
+        canonical += '<meta name="robots" content="noindex">'
     if path == '/404.html':
         canonical = '<meta name="robots" content="noindex">'
     default_social = image(HERO_PRODUCT) if path == '/' else '/assets/v3/social.webp'
@@ -185,6 +196,7 @@ def page(path, title, summary, content, trail=(), structured=None, *, editor_tem
 <meta property="og:site_name" content="Unity Engineering"><meta property="og:locale" content="en_IN">
 <meta property="og:image" content="{e(social)}"><meta name="twitter:card" content="summary_large_image">{canonical}
 <link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/site.css?v={ASSET_VERSION['css']}">
+{STUDIO_STYLESHEET}
 <script type="application/ld+json">{json.dumps(schema, ensure_ascii=False).replace('<',chr(92)+'u003c')}</script><script src="/assets/site.js?v={ASSET_VERSION['js']}" defer></script>
 </head><body class="{page_type}">{header(path)}<main id="main" tabindex="-1">{bread}{content}</main>{footer()}</body></html>'''
     if editor_template:
@@ -487,8 +499,8 @@ def new_editor_pages(config, reserved):
             value = settings.get(name)
             if not isinstance(value, str) or not value.strip() or len(value) > limit:
                 raise ValueError(f'Invalid {name} for {path}')
-        if not isinstance(settings.get('footer'), bool):
-            raise ValueError(f'Invalid footer option for {path}')
+        if not isinstance(settings.get('footer'), bool) or not isinstance(settings.get('header', False), bool):
+            raise ValueError(f'Invalid navigation option for {path}')
     return pages
 
 
@@ -504,6 +516,10 @@ shutil.copytree('public', DIST)
 for folder in ('renders', 'products', 'categories', 'details', 'models'):
     shutil.rmtree(DIST/'assets'/folder, ignore_errors=True)
 editor_config = {'accent': 'orange', 'global': {}, 'pages': {}} if os.environ.get('SITE_EDITOR_BASELINE') == '1' else json.loads(Path('src/site-editor.json').read_text())
+STUDIO_STYLESHEET = ''
+if editor_config.get('theme') or any(settings.get('design') for settings in editor_config.get('pages', {}).values()):
+    version = sha256(json.dumps(editor_config, sort_keys=True).encode()).hexdigest()[:10]
+    STUDIO_STYLESHEET = f'<link data-studio-css rel="stylesheet" href="/assets/studio-design.css?v={version}">'
 legacy = json.loads(Path('src/redirects.json').read_text())
 reserved = {'/admin/', '/assets/'}
 reserved.update('/' + path.strip('/').split('/')[0] + '/' for path in legacy)
@@ -527,7 +543,7 @@ redirects.extend(f'{old} {new} 301' for old,new in legacy.items())
 (DIST/'_redirects').write_text('\n'.join(redirects)+'\n')
 if SITE:
     (DIST/'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n')
-    (DIST/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{e(SITE+path)}</loc></url>' for path in paths if path != '/admin/')+'</urlset>')
+    (DIST/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{e(SITE+path)}</loc></url>' for path in paths if path != '/admin/' and editor_config.get('pages', {}).get(path, {}).get('seo', {}).get('noindex') is not True)+'</urlset>')
 else:
     (DIST/'robots.txt').write_text('User-agent: *\nDisallow: /\n')
 print(f'Built {len(paths)} routes plus custom 404 ({len(PRODUCTS)} equipment, {len(CATEGORIES)} categories)')

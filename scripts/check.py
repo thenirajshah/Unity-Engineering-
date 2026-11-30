@@ -56,15 +56,16 @@ new_pages = editor_data['published'].get('newPages', {})
 assert len(pages) == 46 + len(new_pages)
 for path, settings in new_pages.items():
     content = (out/path.strip('/')/'index.html').read_text()
-    assert '<title>' + escape(settings['title']) + ' | Unity Engineering</title>' in content
-    assert 'name="description" content="' + escape(settings['description']) + '"' in content
+    seo = editor_data['published']['pages'].get(path, {}).get('seo', {})
+    assert '<title>' + escape(seo.get('title', settings['title'] + ' | Unity Engineering')) + '</title>' in content
+    assert 'name="description" content="' + escape(seo.get('description', settings['description'])) + '"' in content
     if settings['footer']:
         assert f'<a href="{path}">{escape(settings["title"])}</a>' in (out/'index.html').read_text()
 assert 'name="robots" content="noindex,nofollow"' in (out/'admin/index.html').read_text()
 if (out/'sitemap.xml').exists():
     sitemap = (out/'sitemap.xml').read_text()
     assert '/admin/<' not in sitemap and '/__page-template__/<' not in sitemap
-    assert all(path + '</loc>' in sitemap for path in new_pages)
+    assert all((path + '</loc>' in sitemap) != editor_data['published']['pages'].get(path, {}).get('seo', {}).get('noindex', False) for path in new_pages)
 removed_copy = ('Sizing on request', 'Capacity &amp; sizing', 'Required sizing', 'Working volume in kL')
 for path in pages:
     document = Document()

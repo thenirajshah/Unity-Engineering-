@@ -5,3 +5,6 @@
 html { scroll-behavior: auto; }
 *, *::before, *::after { animation: none !important; transition: none !important; }
 .editor-inline-entry { outline: 2px solid #f3702f; outline-offset: 3px; cursor: text; color: inherit; background: #4d647425; white-space: pre-wrap; }
+body[data-studio-preview] [data-editor-field] { cursor: inherit; }
+body[data-studio-preview] :is([data-editor-field],[data-editor-section]):hover,
+body[data-studio-preview] [data-editor-focus] { outline: none; }

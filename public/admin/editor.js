@@ -20,6 +20,7 @@
   let contextActive = false;
   let inlineEntry = null;
   let canvasScale = 1;
+  let previewMode = false;
 
   async function getData(file) {
     const response = await fetch(dataDirectory + file + '.json', {cache: 'no-store'});
@@ -60,7 +61,9 @@
   function updateState() {
     publishButton.disabled = !draft || !changed() || !editorAccess.connected() || busy || loading;
     $('editor-restore').disabled = !draft || !changed() || busy || loading;
-    $('editor-new-page').disabled = !catalog || busy || loading;
+    for (const id of ['editor-new-page','editor-page-settings','editor-design-open','editor-preview-mode']) {
+      $(id).disabled = !route || busy || loading;
+    }
     $('editor-undo').disabled = busy || loading || historyIndex < 1;
     $('editor-redo').disabled = busy || loading || historyIndex + 1 >= history.length;
     $('editor-open-access').textContent = editorAccess.connected() ? 'GitHub connected' : 'Connect GitHub';
@@ -68,6 +71,7 @@
 
   function tidy() {
     if (draft.newPages && !Object.keys(draft.newPages).length) delete draft.newPages;
+    if (draft.theme && !Object.keys(draft.theme).length) delete draft.theme;
     for (const [path, page] of Object.entries(draft.pages)) {
       for (const [key, value] of Object.entries(page)) {
         if (Array.isArray(value) ? !value.length : !Object.keys(value).length) delete page[key];
@@ -194,6 +198,163 @@
     ]);
   }
 
+  const hexColor = /^#[0-9a-f]{6}$/i;
+  const colorPresets = {
+    unity: {accent:'#ff5500',buttonText:'#130d09',link:'#953007'},
+    steel: {accent:'#13678a',buttonText:'#ffffff',link:'#124c6b',darkBackground:'#152637',darkText:'#ffffff'},
+    forest: {accent:'#206448',buttonText:'#ffffff',link:'#20533e',darkBackground:'#162c24',darkText:'#ffffff'},
+    mono: {background:'#ffffff',text:'#161616',muted:'#4b4b4b',border:'#bebebe',accent:'#171717',buttonText:'#ffffff',link:'#343434',darkBackground:'#242424',darkText:'#ffffff'}
+  };
+
+  function contrastRatio(first, second) {
+    const luminance = hex => {
+      const c = hex.slice(1).match(/../g).map(pair => parseInt(pair, 16) / 255)
+        .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
+      return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+    };
+    const [lighter, darker] = [luminance(first), luminance(second)].sort((a,b) => b - a);
+    return (lighter + .05) / (darker + .05);
+  }
+
+  function contrastNotice() {
+    const values = draft.theme || {};
+    const color = key => values[key] || catalog.design.theme.colors[key][2];
+    const pairs = [['text','background','page text'],['buttonText','accent','button text'],['darkText','darkBackground','dark section text']];
+    const low = pairs.filter(([text,bg]) => contrastRatio(color(text),color(bg)) < 4.5).map(([, , label]) => label);
+    $('editor-contrast').textContent = low.length ? 'Low contrast for ' + low.join(', ') + '. Choose colours that are easier to read.' : '';
+  }
+
+  function colorControls(container, scope, values, setValue, defaults = {}) {
+    const schema = catalog.design[scope];
+    for (const [key, [label, , fallback]] of Object.entries(schema.colors)) {
+      const field = document.createElement('div');
+      field.className = 'studio-color-field';
+      const name = document.createElement('span');
+      name.textContent = label;
+      const picker = document.createElement('input');
+      picker.type = 'color';
+      picker.setAttribute('aria-label',label + ' colour picker');
+      const hex = document.createElement('input');
+      hex.type = 'text';
+      hex.maxLength = 7;
+      hex.spellcheck = false;
+      hex.setAttribute('aria-label',label + ' hex colour');
+      const reset = document.createElement('button');
+      reset.type = 'button';
+      reset.textContent = 'Reset';
+      reset.setAttribute('aria-label','Reset ' + label.toLowerCase());
+      const initial = defaults[key] || fallback;
+      function show(value) {
+        picker.value = value || initial;
+        hex.value = value || '';
+        hex.placeholder = initial;
+      }
+      show(values[key]);
+      picker.addEventListener('input', () => { hex.value = picker.value; });
+      picker.addEventListener('change', () => setValue(key, picker.value));
+      hex.addEventListener('change', () => {
+        const value = hex.value.trim();
+        hex.setCustomValidity(!value || hexColor.test(value) ? '' : 'Enter a six-digit hex code such as #225577.');
+        if (!hex.reportValidity()) return;
+        show(value);
+        setValue(key, value.toLowerCase());
+      });
+      reset.addEventListener('click', () => {
+        hex.setCustomValidity('');
+        show('');
+        setValue(key, '');
+      });
+      field.append(name,picker,hex,reset);
+      container.append(field);
+    }
+    for (const [key,[label,,options]] of Object.entries(schema.selects)) {
+      addInput(container,label,'select',values[key] || '',value => setValue(key,value),
+        [['','Original'],...Object.entries(options).map(([value,[name]]) => [value,name])]);
+    }
+  }
+
+  function changeTheme(key, value) {
+    const values = draft.theme ||= {};
+    if (value) values[key] = value;
+    else delete values[key];
+    contrastNotice();
+    applyPreview();
+    record();
+  }
+
+  function renderDesignDialog() {
+    const controls = $('editor-theme-controls');
+    controls.replaceChildren();
+    const defaults = draft.accent === 'blue' ? {accent:'#65bded',link:'#195f88'}
+      : draft.accent === 'forest' ? {accent:'#79c6a4',link:'#1a6749'} : {};
+    colorControls(controls,'theme',draft.theme || {},changeTheme,defaults);
+    contrastNotice();
+  }
+
+  function sectionDesign(container, key, locked) {
+    const details = document.createElement('details');
+    details.className = 'studio-section-design';
+    const heading = document.createElement('summary');
+    heading.textContent = 'Section colours and layout';
+    const controls = document.createElement('div');
+    controls.className = 'studio-design-controls';
+    details.append(heading,controls);
+    container.append(details);
+    const values = current().design?.[key] || {};
+    details.addEventListener('toggle', () => {
+      if (!details.open || controls.children.length) return;
+      function update(name, value) {
+        const sections = current().design ||= {};
+        const design = sections[key] ||= {};
+        if (value) design[name] = value;
+        else delete design[name];
+        if (!Object.keys(design).length) delete sections[key];
+        applyPreview();
+        record();
+      }
+      const node = getElement(frame.contentDocument, key, 'section');
+      const sampled = node && frame.contentWindow.getComputedStyle(node);
+      const hex = rgb => {
+        const channels = rgb?.match(/\d+/g);
+        return channels?.length === 3 ? '#' + channels.map(c => Number(c).toString(16).padStart(2,'0')).join('') : '';
+      };
+      colorControls(controls,'section',values,update,{background:hex(sampled?.backgroundColor),text:hex(sampled?.color)});
+      if (!locked) addInput(controls,'Device visibility','select',values.visibility || '',value => update('visibility',value),
+        [['','Desktop and mobile'],['desktop','Desktop only'],['mobile','Mobile only']]);
+    });
+  }
+
+  function applyDeclarations(node, values, scope) {
+    const schema = catalog.design[scope];
+    let custom = false;
+    for (const [key,[,prop]] of Object.entries(schema.colors)) {
+      const value = values?.[key];
+      if (hexColor.test(value || '')) {
+        node.style.setProperty(prop,value);
+        custom = true;
+      } else node.style.removeProperty(prop);
+    }
+    for (const [key,[,prop,options]] of Object.entries(schema.selects)) {
+      const choice = options[values?.[key]]?.[1];
+      if (choice) {
+        node.style.setProperty(prop,choice);
+        custom = true;
+      } else node.style.removeProperty(prop);
+    }
+    return custom;
+  }
+
+  function applySectionDesign(node, values, locked) {
+    node.toggleAttribute('data-studio-section',applyDeclarations(node,values,'section'));
+    for (const [key,attr] of [['background','bg'],['text','text'],['accent','accent'],['padding','pad']]) {
+      node.toggleAttribute('data-studio-' + attr, Boolean(values?.[key]));
+    }
+    if (values?.align) node.dataset.studioAlign = values.align;
+    else delete node.dataset.studioAlign;
+    if (!locked && ['desktop','mobile'].includes(values?.visibility)) node.dataset.studioVisibility = values.visibility;
+    else delete node.dataset.studioVisibility;
+  }
+
   function blockControls(container, block) {
     const edit = (key, value) => {
       block[key] = value;
@@ -204,14 +365,61 @@
     addInput(container, 'Text', 'textarea', block.description, value => edit('description', value));
     themeInput(container, block.style, value => edit('style', value));
     if (block.type === 'image') {
+      addInput(container,'Image position','select',block.layout || '',value => edit('layout',value),
+        [['','Image right'],['image-first','Image left']]);
       addInput(container, 'Image', 'select', block.src || '', value => edit('src', value), assetOptions(block.src));
       imageUpload(container, value => edit('src', value));
       addInput(container, 'Image description', 'textarea', block.alt || '', value => edit('alt', value.slice(0, 300)));
     }
     if (block.type === 'action') {
+      addInput(container,'Button style','select',block.variant || '',value => edit('variant',value),
+        [['','Filled'],['outline','Outline']]);
       addInput(container, 'Button label', 'textarea', block.button, value => edit('button', value));
       linkInput(container, 'Button destination', block.href, true, value => edit('href', value));
     }
+    if (['faq','features'].includes(block.type)) itemControls(container,block);
+  }
+
+  function itemControls(container, block) {
+    const faq = block.type === 'faq';
+    function refresh() {
+      applyPreview();
+      record();
+      renderControls();
+    }
+    (block.items || []).forEach((item,index) => {
+      const group = document.createElement('fieldset');
+      group.className = 'studio-item-controls';
+      const legend = document.createElement('legend');
+      legend.textContent = (faq ? 'Question ' : 'Card ') + (index + 1);
+      group.append(legend);
+      const change = (key,value) => {
+        item[key] = value;
+        applyPreview();
+        record();
+      };
+      addInput(group,faq ? 'Question' : 'Card title','textarea',item.title,value => change('title',value));
+      addInput(group,faq ? 'Answer' : 'Card description','textarea',item.copy,value => change('copy',value));
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = faq ? 'Remove question' : 'Remove card';
+      remove.disabled = block.items.length <= 1;
+      remove.addEventListener('click',() => {
+        block.items.splice(index,1);
+        refresh();
+      });
+      group.append(remove);
+      container.append(group);
+    });
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.textContent = faq ? 'Add question' : 'Add card';
+    add.disabled = block.items?.length >= 12;
+    add.addEventListener('click',() => {
+      (block.items ||= []).push(faq ? {title:'New question',copy:'Add your answer.'} : {title:'New feature',copy:'Describe the feature.'});
+      refresh();
+    });
+    container.append(add);
   }
 
   function describeField(key, values) {
@@ -320,6 +528,7 @@
     $('editor-down').disabled = index < 0 || index >= list.length - 1;
     const block = blocks.get(selected);
     if (!block) activeBlockField = '';
+    $('editor-duplicate').disabled = !block;
     $('editor-visibility').disabled = !block && (index < 0 || snapshot.groups[selected].locked);
     $('editor-visibility').textContent = block ? 'Remove section' : (page.hidden || []).includes(selected) ? 'Show section' : 'Hide section';
     const panel = $('editor-settings');
@@ -345,6 +554,7 @@
         fieldControls(panel, activeField, snapshot.fields[activeField]);
       }
     }
+    if (index >= 0) sectionDesign(panel,selected,!block && snapshot.groups[selected].locked);
     highlight(false);
     updateState();
   }
@@ -364,7 +574,7 @@
   function positionContext() {
     const tools = $('editor-context');
     const doc = frame.contentDocument;
-    const node = doc?.getElementById('main') && contextActive && !inlineEntry && selectedElement(doc);
+    const node = doc?.getElementById('main') && !previewMode && contextActive && !inlineEntry && selectedElement(doc);
     const rect = node && node.getBoundingClientRect();
     const visible = rect && rect.height > 0 && rect.bottom > 0 && rect.top < frame.clientHeight;
     tools.hidden = !visible;
@@ -383,7 +593,8 @@
   function fitCanvas() {
     const paper = frame.parentElement;
     if (!paper.clientWidth || !paper.clientHeight) return;
-    const width = frame.hasAttribute('data-mobile') ? 390 : Math.max(paper.clientWidth, 1200);
+    const device = frame.dataset.device;
+    const width = device === 'mobile' ? 390 : device === 'tablet' ? 768 : Math.max(paper.clientWidth, 1200);
     canvasScale = Math.min(1, paper.clientWidth / width);
     frame.style.width = width + 'px';
     frame.style.height = Math.floor(paper.clientHeight / canvasScale) + 'px';
@@ -409,6 +620,8 @@
     section.className = 'band editor-block';
     section.dataset.editorSection = block.id;
     section.dataset.editorSurface = block.style;
+    if (block.type === 'image' && block.layout === 'image-first') section.dataset.studioLayout = 'image-first';
+    else delete section.dataset.studioLayout;
     const layout = doc.createElement('div');
     layout.className = 'shell editor-block-layout';
     const copy = doc.createElement('div');
@@ -422,7 +635,7 @@
     copy.append(heading, description);
     if (block.type === 'action') {
       const link = doc.createElement('a');
-      link.className = 'btn';
+      link.className = block.variant === 'outline' ? 'btn outline' : 'btn';
       link.textContent = block.button;
       link.dataset.blockField = 'button';
       link.href = block.href;
@@ -436,6 +649,21 @@
       img.dataset.blockField = 'src';
       layout.append(img);
     }
+    if (['faq','features'].includes(block.type)) {
+      const faq = block.type === 'faq';
+      const items = doc.createElement('div');
+      items.className = 'studio-block-items studio-' + block.type;
+      for (const entry of block.items || []) {
+        const item = doc.createElement(faq ? 'details' : 'article');
+        const title = doc.createElement(faq ? 'summary' : 'h3');
+        const text = doc.createElement('p');
+        title.textContent = entry.title;
+        text.textContent = entry.copy;
+        item.append(title,text);
+        items.append(item);
+      }
+      layout.append(items);
+    }
     section.replaceChildren(layout);
     return section;
   }
@@ -445,18 +673,25 @@
     const main = doc?.getElementById('main');
     if (!snapshot || !main) return;
     const page = current();
-    const additionalPages = doc.querySelector('.editor-page-links');
-    if (additionalPages) {
-      const entries = Object.entries(draft.newPages || {}).filter(([, settings]) => settings.footer);
-      additionalPages.hidden = !entries.length;
-      additionalPages.replaceChildren(...entries.map(([path, settings]) => {
+    for (const [flag, selector] of [['footer','.editor-page-links'],['header','.editor-page-menu-links']]) {
+      const nav = doc.querySelector(selector);
+      if (!nav) continue;
+      const entries = Object.entries(draft.newPages || {}).filter(([, settings]) => settings[flag]);
+      const group = flag === 'header' ? nav.parentElement : nav;
+      group.hidden = !entries.length;
+      nav.replaceChildren(...entries.map(([path, settings]) => {
         const link = doc.createElement('a');
         link.href = path;
         link.textContent = settings.title;
+        if (path === route.path) link.setAttribute('aria-current','page');
         return link;
       }));
     }
     doc.body.dataset.editorAccent = draft.accent || 'orange';
+    doc.body.toggleAttribute('data-studio-preview',previewMode);
+    doc.body.toggleAttribute('data-studio-theme',applyDeclarations(doc.body,draft.theme,'theme'));
+    doc.body.toggleAttribute('data-studio-dark-text',Boolean(draft.theme?.darkText));
+    doc.body.toggleAttribute('data-studio-link',Boolean(draft.theme?.link));
     for (const [key, field] of Object.entries(snapshot.fields)) {
       const node = getElement(doc, key, 'field');
       if (!node) continue;
@@ -494,6 +729,7 @@
       const existing = nodes.get(key);
       const block = blocks.get(key);
       const node = block ? blockPreview(doc, block, existing) : existing;
+      applySectionDesign(node,page.design?.[key],!block && snapshot.groups[key].locked);
       if (!previous) {
         const first = main.querySelector(':scope > [data-editor-section]');
         if (node !== first) main.insertBefore(node, first);
@@ -516,7 +752,7 @@
 
   function showFrame(html) {
     const template = new DOMParser().parseFromString(html, 'text/html');
-    template.querySelectorAll('script').forEach(node => node.remove());
+    template.querySelectorAll('script,[data-studio-css]').forEach(node => node.remove());
     const link = template.createElement('link');
     link.rel = 'stylesheet';
     link.href = '/admin/editor-canvas.css';
@@ -533,6 +769,19 @@
           node.__editorSrcset = node.getAttribute('srcset');
         }
         function pick(event, editText) {
+          if (previewMode) {
+            const link = event.target.closest('a[href]');
+            if (link && !editText) {
+              const href = link.getAttribute('href');
+              if (!href.startsWith('#')) {
+                event.preventDefault();
+                const url = new URL(href,location.origin);
+                if (url.origin === location.origin && pages().some(page => page.path === url.pathname)) openPage(url.pathname);
+                else if (validLink(href,false)) window.open(url.href,'_blank','noopener,noreferrer');
+              }
+            }
+            return;
+          }
           if (event.target.closest('.editor-inline-entry')) return;
           event.preventDefault();
           const key = event.target.closest('[data-editor-field]')?.dataset.editorField;
@@ -755,6 +1004,9 @@
         if (!block.heading.trim()) throw new Error('Enter a heading for each new section.');
         if (block.type === 'image' && !block.src) throw new Error('Choose an image for each new image section.');
         if (block.type === 'action' && !block.button.trim()) throw new Error('Enter a button label for each call to action.');
+        if (['faq','features'].includes(block.type) && block.items?.some(item => !item.title.trim() || !item.copy.trim())) {
+          throw new Error('Complete the title and text for each feature or FAQ item.');
+        }
       }
     }
   }
@@ -789,6 +1041,105 @@
       $('disconnect').disabled = false;
       updateState();
     }
+  });
+
+  $('editor-design-open').addEventListener('click', () => {
+    $('editor-palette-preset').value = '';
+    renderDesignDialog();
+    $('editor-design-dialog').showModal();
+  });
+  $('editor-design-close').addEventListener('click', () => $('editor-design-dialog').close());
+  $('editor-palette-preset').addEventListener('change', event => {
+    const colors = colorPresets[event.target.value];
+    if (!colors) return;
+    const {headingFont, bodyFont, buttonShape} = draft.theme || {};
+    draft.theme = {
+      ...Object.fromEntries(Object.entries({headingFont,bodyFont,buttonShape}).filter(([,value]) => value)),
+      ...colors
+    };
+    renderDesignDialog();
+    applyPreview();
+    record();
+  });
+  $('editor-reset-design').addEventListener('click', () => {
+    delete draft.theme;
+    draft.accent = 'orange';
+    $('editor-accent').value = 'orange';
+    $('editor-palette-preset').value = '';
+    renderDesignDialog();
+    applyPreview();
+    record();
+  });
+  $('editor-preview-mode').addEventListener('click', event => {
+    previewMode = !previewMode;
+    event.currentTarget.setAttribute('aria-pressed',String(previewMode));
+    event.currentTarget.textContent = previewMode ? 'Back to editor' : 'Preview';
+    $('editor-shell').toggleAttribute('data-preview',previewMode);
+    applyPreview();
+    fitCanvas();
+  });
+
+  function renderPageSettings() {
+    const controls = $('editor-seo-controls');
+    controls.replaceChildren();
+    $('editor-settings-url').textContent = route.path;
+    const site = frame.contentDocument;
+    const seo = current().seo || {};
+    function update(key,value) {
+      const settings = current().seo ||= {};
+      if (value) settings[key] = value;
+      else delete settings[key];
+      record();
+    }
+    const title = addInput(controls,'Browser and search title','input',seo.title || '', value => update('title',value.trim()));
+    title.maxLength = 160;
+    title.placeholder = route.settings ? route.title + ' | Unity Engineering' : site.title;
+    const initial = route.settings?.description || site.querySelector('meta[name="description"]')?.content || '';
+    const description = addInput(controls,'Search description','textarea',seo.description || '',value => update('description', value.trim()));
+    description.maxLength = 200;
+    description.placeholder = initial;
+    function checkbox(label,checked,apply) {
+      const row = document.createElement('label');
+      row.className = 'studio-check';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = checked;
+      input.addEventListener('change', () => apply(input.checked));
+      row.append(input,label);
+      controls.append(row);
+    }
+    checkbox('Ask search engines to exclude this page',Boolean(seo.noindex),checked => update('noindex',checked));
+    const custom = draft.newPages?.[route.path];
+    if (custom) {
+      for (const [key,label] of [['header','Show this page in the top menu'],['footer','Show this page in the website footer']]) {
+        checkbox(label,Boolean(custom[key]),checked => {
+          draft.newPages[route.path][key] = checked;
+          applyPreview();
+          record();
+        });
+      }
+    }
+  }
+
+  $('editor-page-settings').addEventListener('click', () => {
+    renderPageSettings();
+    $('editor-settings-dialog').showModal();
+  });
+  $('editor-settings-close').addEventListener('click', () => $('editor-settings-dialog').close());
+
+  $('editor-duplicate').addEventListener('click', () => {
+    const page = current();
+    const block = page.blocks?.find(item => item.id === selected);
+    if (!block) return;
+    const copy = {...structuredClone(block), id:'block-' + crypto.randomUUID()};
+    const order = localSections();
+    order.splice(order.indexOf(selected) + 1,0,copy.id);
+    page.blocks.push(copy);
+    if (page.design?.[block.id]) page.design[copy.id] = structuredClone(page.design[block.id]);
+    page.order = order;
+    applyPreview();
+    record();
+    selectGroup(copy.id,'',true);
   });
 
   const pageForm = $('editor-page-form');
@@ -837,7 +1188,9 @@
       pageError.textContent = 'This URL is already in use. Choose another slug.';
       return;
     }
-    (draft.newPages ||= {})[path] = {title, description, footer: $('editor-new-footer').checked};
+    const settings = {title, description, footer: $('editor-new-footer').checked};
+    if ($('editor-new-header').checked) settings.header = true;
+    (draft.newPages ||= {})[path] = settings;
     refreshPages();
     record();
     pageDialog.close();
@@ -858,6 +1211,7 @@
     const block = (page.blocks || []).find(item => item.id === selected);
     if (block) {
       page.blocks = page.blocks.filter(item => item !== block);
+      if (page.design) delete page.design[selected];
       if (page.order) page.order = page.order.filter(key => key !== selected);
     } else {
       const hidden = new Set(page.hidden || []);
@@ -875,7 +1229,15 @@
     const page = current();
     const order = localSections();
     order.splice(order.includes(selected) ? order.indexOf(selected) + 1 : order.length, 0, id);
-    (page.blocks ||= []).push({id, type, heading, description, style, ...(type === 'action' ? {href:'/quotation/', button:'Request a Quote'} : {})});
+    const block = {id,type,heading,description,style};
+    if (type === 'action') Object.assign(block,{href:'/quotation/',button:'Request a Quote'});
+    if (type === 'features') block.items = [
+      {title:'Engineering',copy:'Describe an engineering capability.'},
+      {title:'Fabrication',copy:'Describe a fabrication service.'},
+      {title:'Quality',copy:'Describe an inspection or test.'}
+    ];
+    if (type === 'faq') block.items = [{title:'How can I request a quote?',copy:'Use the quotation form to share your equipment requirements.'}];
+    (page.blocks ||= []).push(block);
     page.order = order;
     applyPreview();
     record();
@@ -918,13 +1280,13 @@
     for (const path of Object.keys(staged)) if (!assets.includes(path)) delete staged[path];
     refreshAfterHistory();
   });
+  const devices = ['desktop','tablet','mobile'];
   function setDevice(device) {
-    frame.toggleAttribute('data-mobile', device === 'mobile');
-    $('editor-mobile').setAttribute('aria-pressed', String(device === 'mobile'));
-    $('editor-desktop').setAttribute('aria-pressed', String(device === 'desktop'));
+    frame.dataset.device = device;
+    for (const option of devices) $('editor-' + option).setAttribute('aria-pressed', String(option === device));
     fitCanvas();
   }
-  for (const device of ['mobile', 'desktop']) $('editor-' + device).addEventListener('click', () => setDevice(device));
+  for (const device of devices) $('editor-' + device).addEventListener('click', () => setDevice(device));
   setDevice(matchMedia('(max-width: 700px)').matches ? 'mobile' : 'desktop');
   document.addEventListener('admin-access-change', updateState);
   document.addEventListener('site-editor-open', async () => {
