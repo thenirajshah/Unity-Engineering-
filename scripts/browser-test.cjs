@@ -7,12 +7,13 @@ const products = require('../src/products.json');
 const categories = require('../src/categories.json');
 const testLookbook = require('./test-lookbook.cjs');
 const testAdmin = require('./test-admin.cjs');
+const testEditor = require('./test-editor.cjs');
 
 const origin = 'https://unity-engineering.test';
 const types = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
   '.webp': 'image/webp', '.png': 'image/png', '.glb': 'model/gltf-binary',
-  '.pdf': 'application/pdf', '.woff2': 'font/woff2'
+  '.pdf': 'application/pdf', '.json': 'application/json', '.woff2': 'font/woff2'
 };
 
 async function run() {
@@ -61,6 +62,7 @@ async function run() {
     }
   });
   await testAdmin({browser, serveBuiltFile});
+  await testEditor({browser, serveBuiltFile});
   await testLookbook({ browser, page, origin, serveBuiltFile });
   const routes = fs.readdirSync('dist', { recursive:true })
     .filter(name => name.endsWith('index.html'))

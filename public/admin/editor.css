@@ -1,0 +1,41 @@
+.admin-modes { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+.admin-modes button, .admin-editor button:not(.btn) {
+  border: 1px solid #b6c1c8;
+  background: #fff;
+  padding: .5rem .7rem;
+  min-height: 41px;
+  font-weight: 600;
+}
+.admin-modes button[aria-pressed="true"], .editor-devices button[aria-pressed="true"] { background: #202b35; color: #fff; border-color: #202b35; }
+.admin-editor { margin-top: 1.5rem; border: 1px solid var(--line); background: #fff; }
+.editor-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; padding: 1rem; }
+.editor-toolbar h2 { margin: 0; font-size: clamp(1.7rem, 3vw, 2.75rem); }
+.editor-toolbar .kicker { margin-bottom: .3rem; }
+.editor-toolbar-actions, .editor-devices, .editor-section-actions { display: flex; align-items: end; flex-wrap: wrap; gap: .45rem; }
+.editor-page-control { flex: 1 1 12rem; max-width: 24rem; }
+.admin-editor label { display: block; font-size: .87rem; font-weight: 650; }
+.admin-editor :is(select,input,textarea) {
+  display: block; width: 100%; min-width: 0; max-width: 100%; padding: .45rem .55rem;
+  color: var(--ink); background: #fff; border: 1px solid #b6c1c8; min-height: 42px;
+}
+.editor-status { border-block: 1px solid var(--line); padding: .55rem 1rem; }
+.editor-status p { margin: 0; }
+.editor-workspace { display: grid; grid-template-columns: minmax(13rem,16rem) minmax(0,1fr); }
+.editor-sidebar { padding: 1rem; border-right: 1px solid var(--line); overflow-wrap: anywhere; }
+.editor-sidebar-group { margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+.editor-sidebar-group label + label, .editor-sidebar-group :is(select,textarea,input) + label { margin-top: .7rem; }
+.editor-sidebar-group > button, .editor-section-actions { margin-top: .55rem; }
+.editor-section-actions button { font-size: .8rem; }
+.admin-editor button:disabled { opacity: .48; cursor: not-allowed; }
+.editor-canvas { min-width: 0; background: #e2e7e9; padding: .65rem; }
+.editor-canvas > p { color: #334754; margin: 0 0 .45rem; font-size: .875rem; }
+.editor-canvas iframe { display: block; width: 100%; height: clamp(420px,76vh,850px); margin: 0 auto; background: #fff; border: 1px solid #9daab4; }
+.editor-canvas iframe[data-mobile] { max-width: 390px; }
+@media (max-width: 700px) {
+  .editor-toolbar-actions { width: 100%; }
+  .editor-page-control { max-width: none; flex-basis: 100%; }
+  .editor-workspace { grid-template-columns: minmax(0,1fr); }
+  .editor-sidebar { border-right: 0; }
+  .editor-canvas { grid-row: 1; }
+  .editor-canvas iframe { height: 440px; }
+}

@@ -6,6 +6,7 @@ from urllib.parse import quote, urlsplit
 import json
 import os
 import shutil
+from site_editor import SiteEditor
 
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
@@ -187,7 +188,7 @@ def page(path, title, summary, content, trail=(), structured=None):
     if path.endswith('/'):
         out = out / 'index.html'
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(document)
+    out.write_text(EDITOR.render(path, title, document))
 
 def intro(label, heading, description, style=''):
     return f'<section class="shell intro {style}"><p class="kicker">{e(label)}</p><h1>{e(heading)}</h1><p class="lede">{e(description)}</p></section>'
@@ -472,10 +473,13 @@ if DIST.exists():
 shutil.copytree('public', DIST)
 for folder in ('renders', 'products', 'categories', 'details', 'models'):
     shutil.rmtree(DIST/'assets'/folder, ignore_errors=True)
+editor_config = {'accent': 'orange', 'global': {}, 'pages': {}} if os.environ.get('SITE_EDITOR_BASELINE') == '1' else json.loads(Path('src/site-editor.json').read_text())
+EDITOR = SiteEditor(DIST, editor_config)
 build_home()
 build_lookbook()
 build_products()
 build_information()
+EDITOR.finish()
 paths = sorted('/' if p.parent == DIST else '/'+p.parent.relative_to(DIST).as_posix()+'/' for p in DIST.rglob('index.html'))
 redirects = [f'/products/{p["slug"]}.html {url(p)} 301' for p in PRODUCTS]
 redirects.extend(f'{old} {new} 301' for old,new in json.loads(Path('src/redirects.json').read_text()).items())

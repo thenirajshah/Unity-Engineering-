@@ -15,6 +15,7 @@ const commitLink = $('commit-link');
 let token = '';
 let products = [];
 let prepared = null;
+let editorMode = false;
 
 async function github(path, method = 'GET', body) {
   const response = await fetch(apiRoot + path, {
@@ -87,6 +88,7 @@ function clearAccess() {
   $('publish-status').textContent = '';
   commitLink.hidden = true;
   prepared = null;
+  document.dispatchEvent(new Event('admin-access-change'));
 }
 
 $('disconnect').addEventListener('click', () => {
@@ -120,9 +122,10 @@ accessForm.addEventListener('submit', async event => {
     if (!repo.permissions?.push) throw new Error('This GitHub account needs write access to Unity-Engineering-.');
     showProducts(await readJson('src/products.json', await branchHead()));
     $('disconnect').hidden = false;
-    $('workspace').hidden = false;
+    $('workspace').hidden = editorMode;
+    document.dispatchEvent(new Event('admin-access-change'));
     $('access-status').textContent = 'Connected to Unity-Engineering-.';
-    $('operation').focus();
+    (editorMode ? $('editor-publish') : $('operation')).focus();
   } catch (error) {
     clearAccess();
     $('access-status').textContent = error.message;
@@ -210,6 +213,47 @@ async function photoBlob(image, asset) {
   return {path: 'public/assets/' + asset, mode: '100644', type: 'blob', sha: blob.sha};
 }
 
+async function commitFiles(head, base, dataPath, data, assets, message) {
+  const tree = await github('/git/trees', 'POST', {
+    base_tree: base,
+    tree: [...assets, {path: dataPath, mode: '100644', type: 'blob', content: JSON.stringify(data, null, 2) + '\n'}]
+  });
+  const created = await github('/git/commits', 'POST', {
+    message,
+    tree: tree.sha,
+    parents: [head]
+  });
+  await github('/git/refs/heads/main', 'PATCH', {sha: created.sha, force: false});
+  return created.sha;
+}
+
+const editorAccess = {
+  connected: () => Boolean(token && products.length),
+  save: async (baseline, draft, uploads) => {
+    const head = await branchHead();
+    const path = 'src/site-editor.json';
+    const [commit, latest] = await Promise.all([github('/git/commits/' + head), readJson(path, head)]);
+    if (JSON.stringify(latest) !== JSON.stringify(baseline)) {
+      throw new Error('A newer website edit is already saved. Reload after its Cloudflare build and review the latest version.');
+    }
+    const assets = await Promise.all(uploads.map(([asset, image]) => photoBlob(image, asset.slice('/assets/'.length))));
+    const sha = await commitFiles(head, commit.tree.sha, path, draft, assets, 'Publish website design changes');
+    return 'https://github.com/' + repository + '/commit/' + sha;
+  }
+};
+
+$('show-media').addEventListener('click', () => showEditor(false));
+$('show-editor').addEventListener('click', () => showEditor(true));
+
+function showEditor(active) {
+  editorMode = active;
+  $('show-editor').setAttribute('aria-pressed', String(active));
+  $('show-media').setAttribute('aria-pressed', String(!active));
+  $('editor').hidden = !active;
+  $('workspace').hidden = active || !editorAccess.connected();
+  if (active) document.dispatchEvent(new Event('site-editor-open'));
+}
+
 async function publishPhoto(slug, operation, caption, image) {
   const gallery = operation === 'gallery';
   const head = await branchHead();
@@ -244,17 +288,9 @@ async function publishPhoto(slug, operation, caption, image) {
     uploads.push(photoBlob(image.small, approval.small));
   }
   const assets = await Promise.all(uploads);
-  const tree = await github('/git/trees', 'POST', {
-    base_tree: commit.tree.sha,
-    tree: [...assets, {path: dataPath, mode: '100644', type: 'blob', content: JSON.stringify(data, null, 2) + '\n'}]
-  });
-  const created = await github('/git/commits', 'POST', {
-    message: (gallery ? 'Add gallery photo for ' : 'Replace website photo for ') + product.title,
-    tree: tree.sha,
-    parents: [head]
-  });
-  await github('/git/refs/heads/main', 'PATCH', {sha: created.sha, force: false});
-  return {sha: created.sha, title: product.title};
+  const message = (gallery ? 'Add gallery photo for ' : 'Replace website photo for ') + product.title;
+  const sha = await commitFiles(head, commit.tree.sha, dataPath, data, assets, message);
+  return {sha, title: product.title};
 }
 
 imageForm.addEventListener('submit', async event => {

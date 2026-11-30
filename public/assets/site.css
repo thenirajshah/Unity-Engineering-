@@ -368,3 +368,33 @@ dialog img { width: 100%; aspect-ratio: 1.6; object-fit: contain; margin-bottom:
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Styles shared by published editor sections and the design preview. */
+body[data-editor-accent="blue"] { --orange: #65bded; --accent: #195f88; --editor-dark-accent: #84ccf3; }
+body[data-editor-accent="forest"] { --orange: #79c6a4; --accent: #1a6749; --editor-dark-accent: #8bd2b3; }
+body[data-editor-accent]:not([data-editor-accent="orange"]) .btn:not(.outline):hover {
+  background: color-mix(in srgb, var(--orange) 82%, white);
+  border-color: var(--orange);
+}
+body[data-editor-accent] :is(.header, .footer, .hero, .hero-facts, .industries-band, .assurance-band, .quote-band, dialog) {
+  --accent: var(--editor-dark-accent, #ff8752);
+}
+[data-editor-surface="neutral"] {
+  color-scheme: light;
+  color: #17212b;
+  --muted: #465665;
+  --line: #cbd0d1;
+  background: #f4f5f3;
+}
+[data-editor-surface="graphite"] {
+  color-scheme: dark;
+  color: #f3f2ee;
+  --muted: #c6d0d9;
+  --line: #465463;
+  --accent: var(--editor-dark-accent, #ff8752);
+  background: #151f2c;
+}
+.editor-block-layout { display: grid; gap: clamp(1rem, 5vw, 5rem); align-items: center; }
+.editor-block-layout:has(img) { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+.editor-block-layout img { width: 100%; height: auto; max-height: 520px; object-fit: contain; background: #e4e9ea; }
+@media (max-width: 700px) { .editor-block-layout:has(img) { grid-template-columns: minmax(0,1fr); } }
