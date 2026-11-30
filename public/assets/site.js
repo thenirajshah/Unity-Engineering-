@@ -32,22 +32,72 @@ navigation.addEventListener('click', (event) => {
   if (event.target.closest('a')) closeMenu();
 });
 
+const header = document.querySelector('.header');
+const updateHeader = () => header.classList.toggle('is-scrolled', window.scrollY > 60);
+updateHeader();
+window.addEventListener('scroll', updateHeader, { passive: true });
+window.addEventListener('pageshow', updateHeader);
+
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 if (motion.matches && 'IntersectionObserver' in window) {
-  const dismiss = () => document.querySelectorAll('.revealed').forEach((element) => {
-    element.classList.remove('revealed');
-  });
-  const reveal = new IntersectionObserver((entries) => {
+  const revealThreshold = .1;
+  const reveal = new IntersectionObserver(entries => {
     for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      if (motion.matches && entry.boundingClientRect.top > innerHeight * 0.24) {
-        entry.target.classList.add('revealed');
-      }
+      if (entry.intersectionRatio < revealThreshold) continue;
       reveal.unobserve(entry.target);
+      if (motion.matches) entry.target.classList.add('revealed');
     }
-  }, { threshold: 0.16 });
+  }, { threshold: revealThreshold });
   for (const element of document.querySelectorAll('[data-reveal]')) reveal.observe(element);
-  motion.addEventListener('change', dismiss, { once: true });
+}
+
+const desktopComparison = matchMedia('(min-width: 701px) and (hover: hover) and (pointer: fine)');
+for (const comparison of document.querySelectorAll('[data-equipment-comparison]')) {
+  const frame = comparison.querySelector('.comparison-frame');
+  const photo = comparison.querySelector('.comparison-photo');
+  const drawing = comparison.querySelector('.comparison-drawing');
+  const controls = comparison.querySelector('.comparison-controls');
+  const buttons = [...controls.querySelectorAll('button')];
+  let selected = null;
+  let hovering = false;
+
+  function renderView() {
+    const view = selected ?? (desktopComparison.matches && !hovering ? 'drawing' : 'photo');
+    frame.dataset.view = view;
+    drawing.setAttribute('aria-hidden', String(view === 'photo'));
+    photo.inert = view === 'drawing';
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.dataset.equipmentView === view));
+    }
+  }
+
+  drawing.hidden = false;
+  drawing.decode().then(() => {
+    hovering = desktopComparison.matches && frame.matches(':hover');
+    controls.hidden = false;
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        selected = button.dataset.equipmentView;
+        renderView();
+      });
+    }
+    frame.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'touch') return;
+      hovering = true;
+      renderView();
+    });
+    frame.addEventListener('pointerleave', () => {
+      hovering = false;
+      renderView();
+    });
+    desktopComparison.addEventListener('change', () => {
+      hovering = desktopComparison.matches && frame.matches(':hover');
+      renderView();
+    });
+    renderView();
+  }).catch(() => {
+    drawing.hidden = true;
+  });
 }
 
 const productGallery = document.querySelector('[data-product-gallery]');
@@ -162,7 +212,7 @@ if (grid) {
       }
       dialog.querySelector('h2').textContent = button.dataset.title;
       dialog.querySelector('p').textContent = button.dataset.detail;
-      dialog.querySelector('.detail-link').href = card.querySelector('.card-image').href;
+      dialog.querySelector('.detail-link').href = card.querySelector('.card-actions a').href;
       dialog.querySelector('.quote-link').href = card.querySelector('[href^="/quotation/"]').href;
       dialog.showModal();
     });

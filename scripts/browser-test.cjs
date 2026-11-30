@@ -64,7 +64,7 @@ async function run() {
     .filter(name => name.endsWith('index.html'))
     .map(name => '/' + name.replace(/index\.html$/, ''));
   assert.equal(routes.length, 44);
-  for (const width of [320,375,430,768,1024,1440,1920,2560]) {
+  for (const width of [320,360,375,390,430,768,1024,1440,1920,2560]) {
     await page.setViewportSize({width, height:900});
     for (const route of routes) {
       const response = await page.goto(origin + route);
@@ -76,7 +76,7 @@ async function run() {
         : []);
       assert.deepEqual(overflow, [], `Overflow at ${width} on ${route}`);
     }
-    if ([375,768,1440].includes(width)) {
+    if ([360,768,1440].includes(width)) {
       await page.goto(origin + '/');
       await page.locator('.hero-art img').evaluate(image => image.decode());
       await page.screenshot({path:`test-results/home-${width}.png`});
@@ -120,6 +120,14 @@ async function run() {
   await page.setViewportSize({width:1440,height:950});
   await page.goto(origin + '/');
   assert.equal(await page.locator('.hero h1').evaluate(heading => getComputedStyle(heading).animationName), 'none');
+  assert.match(await page.locator('.hero h1').innerText(), /Pharmaceutical & Chemical\s+Process Equipment/);
+  assert.equal(await page.locator('.hero img').getAttribute('fetchpriority'), 'high');
+  assert.equal(await page.locator('.hero').getByRole('link', {name:'Explore Equipment'}).getAttribute('href'), '/products/');
+  assert.equal(await page.locator('.hero').getByRole('link', {name:'Request a Quote'}).getAttribute('href'), '/quotation/');
+  await page.evaluate(() => scrollTo(0, 61));
+  await page.locator('.header.is-scrolled').waitFor();
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.locator('.header.is-scrolled').waitFor({state:'hidden'});
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   assert.equal(await page.locator('.hero h1').evaluate(heading => getComputedStyle(heading).animationName), 'intro');
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -213,6 +221,7 @@ async function run() {
     assert.equal(await page.locator('.nav-quote').getAttribute('href'), href);
     await page.locator('.product-image-link img').evaluate(image => image.decode());
     assert.equal(await page.locator('[data-viewer], canvas').count(), 0);
+    assert.equal(await page.locator('[data-equipment-comparison]').count(), p.approved_image.verified_comparison?.verified ? 1 : 0);
   }
   await page.goto(origin + '/quotation/?equipment=gmp-semi-gmp-reactors');
   assert.equal(await page.locator('#equipment-name').inputValue(), 'jacketed-reactor');
@@ -226,6 +235,17 @@ async function run() {
   await page.reload();
   assert.equal(await page.locator('#search').inputValue(), 'jacketed');
   assert.equal(await page.locator('.card:visible h2').innerText(), 'Jacketed Reactor');
+  await page.locator('.card:visible').getByRole('link', {name:'View details'}).click();
+  await page.reload();
+  assert.equal(await page.locator('h1').innerText(), 'Jacketed Reactor');
+  await page.getByRole('link', {name:'Engineering details',exact:true}).click();
+  await page.waitForFunction(() => {
+    const section = document.querySelector('#engineering').getBoundingClientRect();
+    return section.top >= document.querySelector('.header').getBoundingClientRect().bottom;
+  });
+  await page.locator('.product-hero').getByRole('link', {name:'Enquire about this equipment',exact:true}).click();
+  await page.waitForFunction(() => document.querySelector('#equipment-name')?.value === 'jacketed-reactor');
+  assert.equal(await page.locator('#equipment-name option:checked').textContent(), 'Jacketed Reactor');
   await page.goto(origin + '/gallery/');
   const galleryPhotoV31 = page.locator('img[src*="limpet-coil-reactors-gallery-v31"]');
   await galleryPhotoV31.scrollIntoViewIfNeeded();
@@ -264,7 +284,7 @@ async function run() {
   await page.goto(origin);
   await page.locator('.hero-art img').evaluate(image => image.decode());
   await page.screenshot({path:'test-results/home-390.png'});
-  console.log('Chromium passed all 44 routes at eight viewport widths, navigation, zoom, product WhatsApp, filters, quotation drafts, gallery images, no 3D requests, legacy enquiry, shareable filters, 404 and PDF checks.');
+  console.log('Chromium passed all 44 routes at ten viewport widths, navigation, zoom, product WhatsApp, filters, quotation drafts, gallery images, no 3D requests, legacy enquiry, shareable filters, 404 and PDF checks.');
   await browser.close();
 }
 run().catch((error) => { console.error(error); process.exit(1); });
