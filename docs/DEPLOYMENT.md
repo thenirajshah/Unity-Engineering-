@@ -44,3 +44,15 @@ Drafts stay in the browser. Image uploads are converted to WebP and included in 
 `src/site-editor.json` stores the published edits. The static build applies them over the existing templates. Undo a published edit by reverting its GitHub commit or resetting the affected elements in the editor. Keep equipment models, catalogue data, navigation routes, business logic and CSS templates in source control.
 
 Site Studio opens with the page canvas, its layer list and a selection inspector. Double-click text to type directly in the preview, then press Enter to apply or Escape to cancel. Select an image or link to access its contextual tool. Drag page layers by their handles on desktop, or use the Move up and Move down controls. **Add section** opens the visual section library. **Undo** and **Redo** apply to the current editing session.
+
+### Add a page
+
+Select **Add page** next to the page picker. Enter the page name, review the suggested URL slug and enter a short description. Choose the footer option if visitors should be able to find the page from the footer. Choose **Create draft page** to open it on the canvas, then use **Add section** to build the layout. Existing routes and reserved paths cannot be reused. The page becomes public at its own URL after **Publish website** and the Cloudflare build. The production sitemap includes published pages.
+
+### Site design and page settings
+
+Use **Site design** for palette presets or custom colours. Each role supports a colour picker and a six-digit hex value. Choose heading and body fonts and a button shape in the same panel. The palette panel flags low contrast combinations for body text, primary buttons and dark sections.
+
+Open **Section colours and layout** in the inspector for local colours, spacing and alignment. Optional sections can be shown on just desktop or mobile. Newly inserted sections can be duplicated. Image sections support left or right placement, call-to-action buttons support a filled or outline style and FAQ and Feature Cards layouts have editable lists.
+
+Use **Page settings** to set a search title and description, control indexing and update top-menu or footer placement for pages created in Site Studio. A page excluded from indexing stays accessible at its URL and is omitted from the sitemap. Use **Preview** to review the design and navigate internal page links before publishing.
