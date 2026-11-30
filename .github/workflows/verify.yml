@@ -20,7 +20,8 @@ jobs:
           python-version: '3.12'
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: npm ci
-      - run: npm run lint && npm run check && npm run build && npm test
+      - run: npm run lint && npm run check && npm run build
+      - run: SITE_EDITOR_BASELINE=1 npm run build && npm test
       - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx playwright install --with-deps chromium
       - run: node scripts/browser-test.cjs

@@ -34,3 +34,11 @@ Choose a product and select **Replace product photo** or **Add photo to gallery*
 Replacing a product photo updates its use on the website and retires its previous cover, component detail and drawing pair. Gallery uploads add a separate photo and keep the existing product photo. The downloadable PDF is refreshed separately by running the existing catalogue generation script. Git history keeps previous image versions.
 
 The production domain is required for publishing. GitHub enforces repository and branch permissions. An account whose token cannot write to `main` receives a publishing error.
+
+## Website editor
+
+Open [Website Editor](https://unity-engineering.pages.dev/admin/#website-editor). Pick a page, then click an element in the preview or select it in the sidebar. Existing public pages have editable text, links and image fields. Header and footer edits apply across the site. The editor supports light and graphite sections, an optional site accent, section reordering and text, image and call-to-action templates. Required sections such as the primary heading and enquiry form remain visible. Use **Product photos & gallery** for catalogue-wide equipment photo changes and gallery uploads.
+
+Drafts stay in the browser. Image uploads are converted to WebP and included in the same commit as the website edits. Connect GitHub through the existing admin access form and select **Publish website**. The public site updates after Cloudflare finishes its build. If another editor has already saved changes, reload after the build to open the latest design.
+
+`src/site-editor.json` stores the published edits. The static build applies them over the existing templates. Undo a published edit by reverting its GitHub commit or resetting the affected elements in the editor. Keep equipment models, catalogue data, navigation routes, business logic and CSS templates in source control.
