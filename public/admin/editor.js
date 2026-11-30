@@ -27,6 +27,17 @@
     return response.json();
   }
 
+  function pages() {
+    return [...catalog.routes, ...Object.entries(draft.newPages || {}).map(([path, settings]) => ({
+      path, title: settings.title, file: '---new-page', settings
+    }))];
+  }
+
+  function refreshPages() {
+    setOptions($('editor-page'), pages().map(page => [page.path, page.path === '/' ? 'Home' : page.title + ' · ' + page.path]));
+    if (route) $('editor-page').value = route.path;
+  }
+
   function current() {
     return draft.pages[route.path] ||= {};
   }
@@ -49,12 +60,14 @@
   function updateState() {
     publishButton.disabled = !draft || !changed() || !editorAccess.connected() || busy || loading;
     $('editor-restore').disabled = !draft || !changed() || busy || loading;
+    $('editor-new-page').disabled = !catalog || busy || loading;
     $('editor-undo').disabled = busy || loading || historyIndex < 1;
     $('editor-redo').disabled = busy || loading || historyIndex + 1 >= history.length;
     $('editor-open-access').textContent = editorAccess.connected() ? 'GitHub connected' : 'Connect GitHub';
   }
 
   function tidy() {
+    if (draft.newPages && !Object.keys(draft.newPages).length) delete draft.newPages;
     for (const [path, page] of Object.entries(draft.pages)) {
       for (const [key, value] of Object.entries(page)) {
         if (Array.isArray(value) ? !value.length : !Object.keys(value).length) delete page[key];
@@ -147,7 +160,7 @@
     }
     if (value.startsWith('/') && !value.startsWith('//')) {
       const url = new URL(value, location.origin);
-      return catalog.routes.some(page => page.path === url.pathname)
+      return pages().some(page => page.path === url.pathname)
         || assets.includes(url.pathname) || ['/assets/catalogue.pdf', '/404.html'].includes(url.pathname);
     }
     try {
@@ -432,6 +445,17 @@
     const main = doc?.getElementById('main');
     if (!snapshot || !main) return;
     const page = current();
+    const additionalPages = doc.querySelector('.editor-page-links');
+    if (additionalPages) {
+      const entries = Object.entries(draft.newPages || {}).filter(([, settings]) => settings.footer);
+      additionalPages.hidden = !entries.length;
+      additionalPages.replaceChildren(...entries.map(([path, settings]) => {
+        const link = doc.createElement('a');
+        link.href = path;
+        link.textContent = settings.title;
+        return link;
+      }));
+    }
     doc.body.dataset.editorAccent = draft.accent || 'orange';
     for (const [key, field] of Object.entries(snapshot.fields)) {
       const node = getElement(doc, key, 'field');
@@ -527,9 +551,23 @@
     });
   }
 
+  function prepareNewPage(next, page) {
+    const doc = new DOMParser().parseFromString(next.html, 'text/html');
+    const heading = doc.querySelector('main h1');
+    const intro = doc.querySelector('main .intro .lede');
+    for (const [node, value] of [[heading, page.title], [intro, page.settings.description]]) {
+      node.textContent = value;
+      next.fields[node.dataset.editorField].values.text = [value];
+    }
+    next.groups[next.sections[0]].label = page.title;
+    doc.querySelector('.breadcrumb [aria-current="page"]').textContent = page.title;
+    next.html = '<!doctype html>' + doc.documentElement.outerHTML;
+    return next;
+  }
+
   async function openPage(path) {
     if (loading || busy) return;
-    const page = catalog.routes.find(item => item.path === path);
+    const page = pages().find(item => item.path === path);
     if (!page) return;
     loading = true;
     $('editor-page').disabled = true;
@@ -538,7 +576,7 @@
     try {
       const next = await getData(page.file);
       route = page;
-      snapshot = next;
+      snapshot = page.settings ? prepareNewPage(next, page) : next;
       selected = snapshot.sections[0] || 'header';
       activeField = '';
       activeBlockField = '';
@@ -636,10 +674,19 @@
     if (!history[index]) return;
     historyIndex = index;
     draft = JSON.parse(history[index]);
+    refreshAfterHistory(false);
+  }
+
+  function refreshAfterHistory(track = true) {
     $('editor-accent').value = draft.accent;
-    applyPreview();
-    record(false);
-    renderControls();
+    refreshPages();
+    record(track);
+    if (pages().some(page => page.path === route.path)) {
+      applyPreview();
+      renderControls();
+    } else {
+      openPage('/');
+    }
   }
 
   function reorder(order) {
@@ -744,6 +791,59 @@
     }
   });
 
+  const pageForm = $('editor-page-form');
+  const pageDialog = $('editor-page-dialog');
+  const pageTitle = $('editor-new-title');
+  const pageSlug = $('editor-new-slug');
+  const pageError = $('editor-new-page-error');
+  let manualSlug = false;
+  const slugify = title => title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 64).replace(/^-|-$/g, '');
+  const showPath = () => {
+    $('editor-new-path').textContent = '/' + (pageSlug.value ? pageSlug.value + '/' : '');
+    pageError.textContent = '';
+  };
+
+  $('editor-new-page').addEventListener('click', () => {
+    pageForm.reset();
+    manualSlug = false;
+    showPath();
+    pageDialog.showModal();
+    pageTitle.focus();
+  });
+  $('editor-cancel-page').addEventListener('click', () => pageDialog.close());
+  pageTitle.addEventListener('input', () => {
+    if (!manualSlug) pageSlug.value = slugify(pageTitle.value);
+    showPath();
+  });
+  pageSlug.addEventListener('input', () => {
+    manualSlug = Boolean(pageSlug.value);
+    showPath();
+  });
+  pageForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const path = '/' + pageSlug.value + '/';
+    const title = pageTitle.value.trim();
+    const description = $('editor-new-description').value.trim();
+    if (!title || !description) {
+      pageError.textContent = 'Enter a page name and description.';
+      return;
+    }
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pageSlug.value) || pageSlug.value.length > 64) {
+      pageError.textContent = 'Use lowercase letters, numbers and single hyphens for the URL.';
+      return;
+    }
+    if (catalog.reserved.includes(path) || pages().some(page => page.path === path)) {
+      pageError.textContent = 'This URL is already in use. Choose another slug.';
+      return;
+    }
+    (draft.newPages ||= {})[path] = {title, description, footer: $('editor-new-footer').checked};
+    refreshPages();
+    record();
+    pageDialog.close();
+    openPage(path);
+  });
+
   $('editor-page').addEventListener('change', event => openPage(event.target.value));
   $('editor-section').addEventListener('change', event => selectGroup(event.target.value, '', true));
   $('editor-up').addEventListener('click', () => move(-1));
@@ -816,10 +916,7 @@
     history = [];
     historyIndex = -1;
     for (const path of Object.keys(staged)) if (!assets.includes(path)) delete staged[path];
-    $('editor-accent').value = draft.accent;
-    applyPreview();
-    record();
-    renderControls();
+    refreshAfterHistory();
   });
   function setDevice(device) {
     frame.toggleAttribute('data-mobile', device === 'mobile');
@@ -846,7 +943,7 @@
         }
       } catch {}
       $('editor-accent').value = draft.accent || 'orange';
-      setOptions($('editor-page'), catalog.routes.map(page => [page.path, page.path === '/' ? 'Home' : page.title]));
+      refreshPages();
       buildLibrary();
       loading = false;
       record();

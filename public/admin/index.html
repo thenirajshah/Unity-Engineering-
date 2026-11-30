@@ -72,7 +72,7 @@
 <section class="admin-editor" id="editor" aria-labelledby="editor-title" hidden>
 <div class="editor-toolbar">
 <div class="editor-title"><span class="editor-project">UNITY ENGINEERING</span><h2 id="editor-title">Site Studio</h2></div>
-<div class="editor-page-control"><label for="editor-page">Page</label><select id="editor-page"></select></div>
+<div class="editor-page-control"><label for="editor-page">Page</label><div class="editor-page-picker"><select id="editor-page"></select><button type="button" id="editor-new-page" disabled>Add page</button></div></div>
 <div class="editor-devices" role="group" aria-label="Preview size">
 <button type="button" id="editor-desktop" aria-pressed="true">Desktop</button>
 <button type="button" id="editor-mobile" aria-pressed="false">Mobile</button>
@@ -124,6 +124,18 @@
 </div>
 </aside>
 </div>
+<dialog id="editor-page-dialog" class="editor-library" aria-labelledby="editor-page-dialog-title">
+<div class="editor-library-head"><div><h3 id="editor-page-dialog-title">Add a page</h3><p>Start with the site header, footer and an editable introduction.</p></div><button type="button" id="editor-cancel-page">Cancel</button></div>
+<form id="editor-page-form">
+<label for="editor-new-title">Page name</label><input id="editor-new-title" maxlength="80" required>
+<label for="editor-new-slug">URL slug</label><input id="editor-new-slug" maxlength="64" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="editor-new-path" required>
+<p id="editor-new-path">/</p>
+<label for="editor-new-description">Page description</label><textarea id="editor-new-description" rows="3" maxlength="160" required></textarea>
+<label class="editor-footer-option"><input type="checkbox" id="editor-new-footer"> Show this page in the website footer</label>
+<p role="status" id="editor-new-page-error"></p>
+<button type="submit" class="btn">Create draft page</button>
+</form>
+</dialog>
 <dialog id="editor-library" class="editor-library" aria-labelledby="editor-library-title">
 <div class="editor-library-head"><div><h3 id="editor-library-title">Add a section</h3><p>Choose a layout to insert after the selected section.</p></div><button type="button" id="editor-library-close">Close</button></div>
 <div class="editor-presets" id="editor-presets"></div>

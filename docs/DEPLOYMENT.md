@@ -44,3 +44,7 @@ Drafts stay in the browser. Image uploads are converted to WebP and included in 
 `src/site-editor.json` stores the published edits. The static build applies them over the existing templates. Undo a published edit by reverting its GitHub commit or resetting the affected elements in the editor. Keep equipment models, catalogue data, navigation routes, business logic and CSS templates in source control.
 
 Site Studio opens with the page canvas, its layer list and a selection inspector. Double-click text to type directly in the preview, then press Enter to apply or Escape to cancel. Select an image or link to access its contextual tool. Drag page layers by their handles on desktop, or use the Move up and Move down controls. **Add section** opens the visual section library. **Undo** and **Redo** apply to the current editing session.
+
+### Add a page
+
+Select **Add page** next to the page picker. Enter the page name, review the suggested URL slug and enter a short description. Choose the footer option if visitors should be able to find the page from the footer. Choose **Create draft page** to open it on the canvas, then use **Add section** to build the layout. Existing routes and reserved paths cannot be reused. The page becomes public at its own URL after **Publish website** and the Cloudflare build. The production sitemap includes published pages.

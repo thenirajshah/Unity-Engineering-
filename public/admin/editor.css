@@ -108,3 +108,14 @@
   .editor-presets { grid-template-columns: minmax(0,1fr); }
   .editor-preset-preview { display: none; }
 }
+
+.editor-page-picker { display: flex; align-items: stretch; gap: .35rem; }
+.editor-page-picker > button { white-space: nowrap; flex-shrink: 0; }
+#editor-page-form { max-width: 37rem; }
+#editor-page-form > label { margin-top: .65rem; }
+#editor-new-path { color: #53656c; font: 500 .75rem/1.4 var(--mono); overflow-wrap: anywhere; margin: .3rem 0; }
+#editor-page-form .editor-footer-option { display: flex; align-items: center; gap: .55rem; }
+#editor-page-form input[type="checkbox"] { width: 1rem; height: 1rem; min-height: 0; }
+#editor-new-page-error:empty { margin: 0; }
+#editor-new-page-error:not(:empty) { color: #9d2609; margin-block: .55rem; }
+#editor-page-form .btn { margin-top: .8rem; }

@@ -109,8 +109,34 @@ module.exports = async function testEditor({browser, serveBuiltFile}) {
     await preview.locator('.editorial-hero').waitFor();
     assert.equal(await preview.locator('body').getAttribute('data-editor-accent'),'blue');
 
+    await page.getByRole('button',{name:'Add page',exact:true}).click();
+    const newPage = page.getByRole('dialog',{name:'Add a page'});
+    await newPage.getByLabel('Page name').fill('Workshop Services');
+    assert.equal(await newPage.getByLabel('URL slug').inputValue(),'workshop-services');
+    await newPage.getByLabel('Page description').fill('Learn about Unity Engineering fabrication services.');
+    await newPage.getByLabel('URL slug').fill('about');
+    await newPage.getByRole('button',{name:'Create draft page'}).click();
+    await newPage.getByText('This URL is already in use.',{exact:false}).waitFor();
+    await newPage.getByLabel('URL slug').fill('workshop-services');
+    await newPage.getByRole('checkbox').check();
+    await newPage.getByRole('button',{name:'Create draft page'}).click();
+    await preview.getByRole('heading',{name:'Workshop Services',exact:true}).waitFor();
+    assert.equal(await preview.getByRole('link',{name:'Workshop Services',exact:true}).getAttribute('href'), '/workshop-services/');
+    await page.getByRole('button',{name:'Undo',exact:true}).click();
+    await preview.locator('.hero h1').waitFor();
+    assert.equal(await page.locator('#editor-page option[value="/workshop-services/"]').count(),0);
+    await page.getByRole('button',{name:'Redo',exact:true}).click();
+    await page.getByLabel('Page',{exact:true}).selectOption('/workshop-services/');
+    await preview.getByRole('heading',{name:'Workshop Services',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Add section',exact:true}).click();
+    await page.getByRole('dialog',{name:'Add a section'}).getByRole('button',{name:'Call to action'}).click();
+    await form.getByLabel('Heading').fill('Discuss your project');
+    await preview.getByRole('heading',{name:'Discuss your project',exact:true}).waitFor();
+
     await page.reload();
     await preview.getByRole('heading',{name:'Inside the workshop'}).waitFor();
+    await page.getByLabel('Page',{exact:true}).selectOption('/workshop-services/');
+    await preview.getByRole('heading',{name:'Discuss your project',exact:true}).waitFor();
     assert(await publish.isDisabled());
     await page.getByRole('button',{name:'Connect GitHub'}).click();
     await page.getByLabel('GitHub access token').fill('github_pat_editor_fixture');
@@ -125,12 +151,16 @@ module.exports = async function testEditor({browser, serveBuiltFile}) {
     await page.getByText('Saved to GitHub. The public website updates', {exact:false}).waitFor();
     assert.equal(saved.accent,'blue');
     assert(saved.pages['/'].hidden.includes(hidden));
+    assert.deepEqual(saved.newPages['/workshop-services/'], {
+      title:'Workshop Services', description:'Learn about Unity Engineering fabrication services.', footer:true
+    });
+    assert.equal(saved.pages['/workshop-services/'].blocks[0].heading,'Discuss your project');
     assert.equal(saved.pages['/'].blocks[0].heading,'Inside the workshop');
     await page.setViewportSize({width:390,height:844});
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     assert(await page.getByLabel('Section',{exact:true}).isVisible());
     assert.deepEqual(errors,[]);
-    console.log('Website editor passed in-canvas text, contextual controls, undo and redo, section presets, draggable layers, image staging, responsive preview, draft restore and safe publishing with mocked GitHub.');
+    console.log('Website editor passed in-canvas text, contextual controls, undo and redo, section presets, draggable layers, image staging, responsive preview, draft restore, new page creation and safe publishing with mocked GitHub.');
   } finally {
     await context.close();
   }

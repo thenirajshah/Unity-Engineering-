@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 import json
 import os
+import re
 import shutil
 from site_editor import SiteEditor
 
@@ -147,12 +148,14 @@ def header(path):
 
 def footer():
     sitemap = links([('/about/','About'),('/manufacturing/','Manufacturing'),('/engineering/','Engineering capabilities'),('/infrastructure/','Infrastructure'),('/quality/','Quality Assurance'),('/industries/','Industries'),('/gallery/','Gallery'),('/privacy/','Privacy Policy')], '')
+    added_pages = links([(path, e(settings['title'])) for path, settings in NEW_PAGES.items() if settings['footer']], '')
+    extra_links = f'<nav class="shell editor-page-links" aria-label="Additional pages"{" hidden" if not added_pages else ""}>{added_pages}</nav>'
     return f'''<footer class="footer"><div class="shell footer-grid"><div>{brand()}<p>Precision Fabrication.<br>Engineered for Performance.</p></div>
 <div><h2>Company</h2>{sitemap}</div><div><h2>Equipment</h2>{links([(caturl(i),e(c[1])) for i,c in enumerate(CATEGORIES)], '')}<a href="/equipment-lookbook/">Equipment lookbook</a><a href="/catalogue/">PDF catalogue</a></div>
 <div><h2>Contact</h2><address>{ADDRESS}</address><a href="tel:+919898828701">{PHONE}</a><a href="mailto:{EMAIL}">{EMAIL}</a></div></div>
-<div class="shell footer-end"><span>© Unity Engineering</span><a href="#top">Back to top</a></div></footer>'''
+{extra_links}<div class="shell footer-end"><span>© Unity Engineering</span><a href="#top">Back to top</a></div></footer>'''
 
-def page(path, title, summary, content, trail=(), structured=None):
+def page(path, title, summary, content, trail=(), structured=None, *, editor_template=None, custom=False):
     label = title + ' | Unity Engineering' if path != '/' else title
     schema = [{"@context":"https://schema.org", "@type":"Organization", "name":"Unity Engineering",
                "foundingDate":"2006", "telephone":"+919898828701", "email":EMAIL,
@@ -184,11 +187,14 @@ def page(path, title, summary, content, trail=(), structured=None):
 <link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/site.css?v={ASSET_VERSION['css']}">
 <script type="application/ld+json">{json.dumps(schema, ensure_ascii=False).replace('<',chr(92)+'u003c')}</script><script src="/assets/site.js?v={ASSET_VERSION['js']}" defer></script>
 </head><body class="{page_type}">{header(path)}<main id="main" tabindex="-1">{bread}{content}</main>{footer()}</body></html>'''
+    if editor_template:
+        EDITOR.render(path, title, document, template_file=editor_template)
+        return
     out = DIST / path.strip('/')
     if path.endswith('/'):
         out = out / 'index.html'
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(EDITOR.render(path, title, document))
+    out.write_text(EDITOR.render(path, title, document, snapshot=not custom))
 
 def intro(label, heading, description, style=''):
     return f'<section class="shell intro {style}"><p class="kicker">{e(label)}</p><h1>{e(heading)}</h1><p class="lede">{e(description)}</p></section>'
@@ -468,21 +474,56 @@ def build_information():
     page('/quotation/','Request a Quotation','Prepare a project enquiry for Unity Engineering and send it through your email app or WhatsApp.', intro('Project enquiry','Request a quotation.','Enter your requirements, then review and send the draft by email or WhatsApp.','compact-intro')+section('Equipment enquiry','Tell us about your project.',enquiry,'light')+section('Direct enquiry','Contact Unity Engineering.',contact_block()))
     page('/404.html','Page not found','Explore the Unity Engineering equipment catalogue or return to the homepage.',intro('Error 404','This page has moved or is unavailable.','Find equipment by category or return to the Unity Engineering homepage.')+'<div class="shell actions catalogue-download">'+button('/','Back to home')+button('/products/','Browse equipment','outline')+'</div>'+section('Equipment families','Find the equipment you need.',category_cards(),'light'))
 
+def new_editor_pages(config, reserved):
+    pages = config.get('newPages', {})
+    if not isinstance(pages, dict):
+        raise ValueError('Invalid custom page list')
+    for path, settings in pages.items():
+        if not re.fullmatch(r'/[a-z0-9]+(?:-[a-z0-9]+)*/', path) or len(path) > 66 or path in reserved:
+            raise ValueError(f'Unavailable custom page path: {path}')
+        if not isinstance(settings, dict):
+            raise ValueError(f'Invalid settings for {path}')
+        for name, limit in (('title', 80), ('description', 160)):
+            value = settings.get(name)
+            if not isinstance(value, str) or not value.strip() or len(value) > limit:
+                raise ValueError(f'Invalid {name} for {path}')
+        if not isinstance(settings.get('footer'), bool):
+            raise ValueError(f'Invalid footer option for {path}')
+    return pages
+
+
+def build_editor_page(path, settings, **options):
+    title = settings['title']
+    description = settings['description']
+    page(path, title, description, intro('Unity Engineering', title, description, 'compact-intro'), **options)
+
+
 if DIST.exists():
     shutil.rmtree(DIST)
 shutil.copytree('public', DIST)
 for folder in ('renders', 'products', 'categories', 'details', 'models'):
     shutil.rmtree(DIST/'assets'/folder, ignore_errors=True)
 editor_config = {'accent': 'orange', 'global': {}, 'pages': {}} if os.environ.get('SITE_EDITOR_BASELINE') == '1' else json.loads(Path('src/site-editor.json').read_text())
+legacy = json.loads(Path('src/redirects.json').read_text())
+reserved = {'/admin/', '/assets/'}
+reserved.update('/' + path.strip('/').split('/')[0] + '/' for path in legacy)
+reserved.update('/' + folder.name + '/' for folder in DIST.iterdir() if folder.is_dir())
+NEW_PAGES = new_editor_pages(editor_config, reserved)
 EDITOR = SiteEditor(DIST, editor_config)
 build_home()
 build_lookbook()
 build_products()
 build_information()
-EDITOR.finish()
+reserved.update(route['path'] for route in EDITOR.routes)
+for custom_path, settings in NEW_PAGES.items():
+    if custom_path in reserved:
+        raise ValueError(f'Custom page would overwrite an existing route: {custom_path}')
+    build_editor_page(custom_path, settings, custom=True)
+build_editor_page('/__page-template__/', {'title': 'New page heading', 'description': 'New page introduction'}, editor_template='---new-page')
+EDITOR.finish(sorted(reserved))
 paths = sorted('/' if p.parent == DIST else '/'+p.parent.relative_to(DIST).as_posix()+'/' for p in DIST.rglob('index.html'))
 redirects = [f'/products/{p["slug"]}.html {url(p)} 301' for p in PRODUCTS]
-redirects.extend(f'{old} {new} 301' for old,new in json.loads(Path('src/redirects.json').read_text()).items())
+redirects.extend(f'{old} {new} 301' for old,new in legacy.items())
 (DIST/'_redirects').write_text('\n'.join(redirects)+'\n')
 if SITE:
     (DIST/'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n')

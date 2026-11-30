@@ -9,7 +9,7 @@ import re
 
 VOID = set('area base br col embed hr img input link meta param source track wbr'.split())
 TEXT = set('h1 h2 h3 h4 p a address figcaption span b strong em summary li small dt dd'.split())
-BLOCKED_CLASSES = {'cards', 'category-grid', 'gallery-grid', 'mega-grid', 'lineup', 'breadcrumb', 'brand', 'equipment-comparison'}
+BLOCKED_CLASSES = {'cards', 'category-grid', 'gallery-grid', 'mega-grid', 'lineup', 'breadcrumb', 'brand', 'equipment-comparison', 'editor-page-links'}
 PRESETS = {
     'text': ('Text section', 'Write a short introduction or add more detail here.', 'neutral'),
     'image': ('Image and text', 'Explain what visitors are looking at.', 'neutral'),
@@ -123,7 +123,7 @@ class SiteEditor:
         self.directory.mkdir(parents=True, exist_ok=True)
         self.routes = []
 
-    def render(self, path, title, html):
+    def render(self, path, title, html, *, template_file=None, snapshot=True):
         document = Document(html)
         main = next(node for node in document.root.walk() if node.tag == 'main')
         sections = {key: node for node, key in child_keys(main.children) if node.tag in {'section', 'div', 'nav'} and 'breadcrumb' not in node.classes}
@@ -248,15 +248,17 @@ class SiteEditor:
             body.extend(ordered)
             return opening(node, template) + ''.join(body) + html[offset:node.end]
 
-        if path != '/404.html':
-            self.routes.append({'path': path, 'title': title, 'file': section_id(path)})
+        if snapshot and path != '/404.html':
+            filename = template_file or section_id(path)
+            if not template_file:
+                self.routes.append({'path': path, 'title': title, 'file': filename})
             data = {
                 'html': render_node(document.root, True),
                 'groups': groups,
                 'sections': list(sections),
                 'fields': {key: {'values': field, 'group': group} for key, field, group in bindings.values()},
             }
-            (self.directory / (section_id(path) + '.json')).write_text(json.dumps(data, ensure_ascii=False))
+            (self.directory / (filename + '.json')).write_text(json.dumps(data, ensure_ascii=False))
         return render_node(document.root, False)
 
     def render_block(self, block):
@@ -279,10 +281,10 @@ class SiteEditor:
                 f'<div><h2>{escape(block.get("heading", heading))}</h2>'
                 f'<p class="lede">{escape(block.get("description", description))}</p>{action}</div>{image}</div></section>')
 
-    def finish(self):
+    def finish(self, reserved):
         assets = sorted('/' + image.relative_to(self.root).as_posix() for image in (self.root / 'assets').rglob('*')
                         if image.is_file() and image.suffix.lower() in {'.png', '.webp', '.jpg', '.jpeg', '.avif'}
                         and not re.search(r'-(small|thumb|card|crop|420|260)\.', image.name))
         (self.directory / 'index.json').write_text(json.dumps({
-            'routes': self.routes, 'assets': assets, 'presets': PRESETS, 'published': self.config
+            'routes': self.routes, 'reserved': reserved, 'assets': assets, 'presets': PRESETS, 'published': self.config
         }, ensure_ascii=False))

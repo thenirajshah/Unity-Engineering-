@@ -398,3 +398,5 @@ body[data-editor-accent] :is(.header, .footer, .hero, .hero-facts, .industries-b
 .editor-block-layout:has(img) { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
 .editor-block-layout img { width: 100%; height: auto; max-height: 520px; object-fit: contain; background: #e4e9ea; }
 @media (max-width: 700px) { .editor-block-layout:has(img) { grid-template-columns: minmax(0,1fr); } }
+
+.editor-page-links { display: flex; gap: .75rem 1.4rem; flex-wrap: wrap; padding-block: .85rem; border-top: 1px solid var(--line); }
