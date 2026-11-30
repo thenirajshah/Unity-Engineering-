@@ -105,23 +105,24 @@ async function run() {
     const photoBounds = await fullView.boundingBox();
     assert(photoBounds.width / photoBounds.height > 1.8);
   }
+  const imagePath = async locator => new URL(await locator.getAttribute('src'), origin).pathname;
   const exchangerPath = '/assets/' + (exchanger.full || exchanger).asset;
   assert.equal(await page.locator('#product-photos figcaption').count(), 0);
   const zoomEquipment = page.getByRole('link', {name:'Zoom equipment image'});
   await zoomEquipment.click();
   const largeView = page.getByRole('dialog', {name:'Equipment image'}).locator('img');
   await largeView.evaluate(img => img.decode());
-  assert.equal(await largeView.getAttribute('src'), exchangerPath);
+  assert.equal(await imagePath(largeView), exchangerPath);
   await page.screenshot({path:'test-results/exchanger-zoom-390.png'});
   await page.getByRole('button', {name:'Close image'}).click();
   if (exchanger.detail && !exchanger.verified_comparison?.verified) {
     await page.getByRole('button', {name:'Component detail'}).click();
     await zoomEquipment.click();
     await largeView.evaluate(img => img.decode());
-    assert.equal(await largeView.getAttribute('src'), '/assets/' + exchanger.detail);
+    assert.equal(await imagePath(largeView), '/assets/' + exchanger.detail);
     await page.getByRole('button', {name:'Close image'}).click();
     await page.getByRole('button', {name:'Full equipment'}).click();
-    assert.equal(await fullView.getAttribute('src'), exchangerPath);
+    assert.equal(await imagePath(fullView), exchangerPath);
   }
 
 
@@ -176,14 +177,14 @@ async function run() {
   const hasDetail = limpetPhoto.detail && !limpetPhoto.verified_comparison?.verified;
   if (hasDetail) {
     await page.getByRole('button',{name:'Component detail'}).click();
-    assert.equal(await galleryPhoto.getAttribute('src'), '/assets/' + limpetPhoto.detail);
+    assert.equal(await imagePath(galleryPhoto), '/assets/' + limpetPhoto.detail);
   }
   await page.getByRole('link',{name:'Zoom equipment image'}).click();
   await page.locator('.image-dialog img').evaluate(image => image.decode());
   assert(await page.getByRole('dialog',{name:'Equipment image'}).isVisible());
   await page.keyboard.press('Escape');
   if (hasDetail) await page.getByRole('button',{name:'Full equipment'}).click();
-  assert.equal(await galleryPhoto.getAttribute('src'), '/assets/' + (limpetPhoto.full || limpetPhoto).asset);
+  assert.equal(await imagePath(galleryPhoto), '/assets/' + (limpetPhoto.full || limpetPhoto).asset);
   const productWhatsApp = new URL(await page.getByRole('link',{name:'Enquire on WhatsApp'}).getAttribute('href'));
   assert.equal(productWhatsApp.pathname, '/919898828701');
   assert(productWhatsApp.searchParams.get('text').includes('Limpet Coil Reactors'));
