@@ -56,3 +56,18 @@ Use **Site design** for palette presets or custom colours. Each role supports a 
 Open **Section colours and layout** in the inspector for local colours, spacing and alignment. Optional sections can be shown on just desktop or mobile. Newly inserted sections can be duplicated. Image sections support left or right placement, call-to-action buttons support a filled or outline style and FAQ and Feature Cards layouts have editable lists.
 
 Use **Page settings** to set a search title and description, control indexing and update top-menu or footer placement for pages created in Site Studio. A page excluded from indexing stays accessible at its URL and is omitted from the sitemap. Use **Preview** to review the design and navigate internal page links before publishing.
+
+### Animations
+
+Select a section, text, image or button and open **Animation** in the Inspector or the floating toolbar. Choose a trigger, preset, easing, duration, delay and number of plays. The editor saves one effect per trigger on each target, so hover and click effects can coexist. **Play on canvas** tests the current settings. **Apply animation** saves them to the draft. Enter **Preview** to try the actual trigger, and use **Publish website** to deploy.
+
+For **Custom keyframe code**, paste a CSS `@keyframes` block or an array of Web Animations keyframes in JSON. For example:
+
+```css
+@keyframes lift {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(-8px); opacity: .9; }
+}
+```
+
+Supported properties include transform, translate, scale, rotate, transform-origin, opacity, colour, border radius, clip paths, filters and shadows. Use up to 20 keyframes. The editor validates the input and stores only animation data. Selectors, imports, URLs and executable scripts are excluded. Reduced-motion preferences disable programmed playback. Hover and keyboard focus are reversible, and normal links and buttons retain their actions.

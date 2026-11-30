@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "build": "python3 scripts/build.py",
-    "lint": "node --check public/assets/site.js && node --check public/assets/lineup.js && node --check public/admin/admin.js && node --check public/admin/editor.js",
-    "check": "python3 -m py_compile scripts/build.py scripts/site_editor.py && node --check scripts/geometry.cjs",
+    "lint": "node --check public/assets/site.js && node --check public/assets/lineup.js && node --check public/admin/admin.js && node --check public/admin/editor.js && node --check public/assets/studio-motion.js",
+    "check": "python3 -m py_compile scripts/build.py scripts/site_editor.py scripts/studio_motion.py && node --check scripts/geometry.cjs",
     "test": "python3 scripts/check.py"
   },
   "engines": {

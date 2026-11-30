@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/admin/admin.css">
 <link rel="stylesheet" href="/admin/editor.css">
 <script src="/admin/admin.js" defer></script>
+<script src="/assets/studio-motion.js" defer></script>
 <script src="/admin/editor.js" defer></script>
 </head>
 <body>
@@ -115,6 +116,7 @@
 <button type="button" id="editor-image-action">Change image</button>
 <button type="button" id="editor-link-action">Edit link</button>
 <button type="button" id="editor-inspect">Settings</button>
+<button type="button" id="editor-motion-context">Animation</button>
 </div>
 </div>
 </div>
@@ -152,6 +154,29 @@
 <dialog id="editor-settings-dialog" class="editor-library" aria-labelledby="editor-settings-title">
 <div class="editor-library-head"><div><h3 id="editor-settings-title">Page settings</h3><p id="editor-settings-url"></p></div><button type="button" id="editor-settings-close">Done</button></div>
 <div id="editor-seo-controls"></div>
+</dialog>
+<dialog id="editor-motion-dialog" class="editor-library" aria-labelledby="editor-motion-title">
+<div class="editor-library-head"><div><h3 id="editor-motion-title">Animation</h3><p>Apply an effect to the selected section or element.</p></div><button type="button" id="editor-motion-close">Close</button></div>
+<form id="editor-motion-form">
+<div class="studio-motion-grid">
+<label>Target<select id="editor-motion-target" aria-label="Target"></select></label>
+<label>Trigger<select id="editor-motion-trigger" aria-label="Trigger"></select></label>
+<label>Effect<select id="editor-motion-effect" aria-label="Effect"></select></label>
+<label>Easing<select id="editor-motion-easing" aria-label="Easing"></select></label>
+<label>Duration (ms)<input id="editor-motion-duration" type="number" value="450" min="100" max="5000" required></label>
+<label>Delay (ms)<input id="editor-motion-delay" type="number" value="0" min="0" max="3000" required></label>
+<label>Plays<input id="editor-motion-iterations" type="number" value="1" min="1" max="5" required></label>
+</div>
+<label class="studio-motion-check" id="editor-motion-repeat-row" hidden><input type="checkbox" id="editor-motion-repeat"> Play each time the target enters view</label>
+<div class="studio-motion-code" id="editor-motion-code-field" hidden>
+<label for="editor-motion-code">Custom keyframe code</label>
+<textarea id="editor-motion-code" rows="7" maxlength="5000" spellcheck="false" aria-describedby="editor-motion-code-help"></textarea>
+<p id="editor-motion-code-help">Paste one CSS @keyframes block or a JSON keyframe array. Use transform, opacity, colour, filters, shadows, clip paths or border radius.</p>
+<button type="button" id="editor-motion-example">Insert CSS example</button>
+</div>
+<p id="editor-motion-status" role="status"></p>
+<div class="editor-section-actions"><button type="button" id="editor-motion-play">Play on canvas</button><button type="button" id="editor-motion-remove">Remove effect</button><button type="submit" class="btn">Apply animation</button></div>
+</form>
 </dialog>
 <dialog id="editor-library" class="editor-library" aria-labelledby="editor-library-title">
 <div class="editor-library-head"><div><h3 id="editor-library-title">Add a section</h3><p>Choose a layout to insert after the selected section.</p></div><button type="button" id="editor-library-close">Close</button></div>

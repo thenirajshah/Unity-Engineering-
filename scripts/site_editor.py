@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 import json
 import re
 from studio_design import DESIGN_SCHEMA, css_rule, declarations
+from studio_motion import motion_attribute
 
 VOID = set('area base br col embed hr img input link meta param source track wbr'.split())
 TEXT = set('h1 h2 h3 h4 p a address figcaption span b strong em summary li small dt dd'.split())
@@ -183,6 +184,7 @@ class SiteEditor:
         config = self.config.get('pages', {}).get(path, {})
         styles = config.get('styles', {})
         section_design = config.get('design', {})
+        motion = config.get('motion', {})
         decorations = {key: self.section_attrs(path, key, section_design[key], groups[key]['locked'])
                        for key in sections if key in section_design}
         hidden = config.get('hidden', [])
@@ -199,7 +201,11 @@ class SiteEditor:
                 raise ValueError('Invalid or duplicate editor section ID')
             if block['type'] not in PRESETS:
                 raise ValueError('Invalid editor section type')
-            blocks[key] = self.render_block(block, self.section_attrs(path, key, section_design.get(key, {}), False))
+            attrs = self.section_attrs(path, key, section_design.get(key, {}), False)
+            attrs.update(motion_attribute(motion.get(key, {})))
+            effects = {name: motion_attribute(motion.get(f'{key}/{name}', {}))
+                       for name in ('heading', 'description', 'src', 'button')}
+            blocks[key] = self.render_block(block, attrs, effects)
 
         def opening(node, template):
             attrs = dict(node.attrs)
@@ -212,6 +218,12 @@ class SiteEditor:
                     attrs['data-editor-field'] = binding[0]
                 if key:
                     attrs['data-editor-section'] = key
+            if not template:
+                target = binding[0] if binding else key
+                for candidate in (key, target):
+                    if candidate in motion:
+                        attrs.update(motion_attribute(motion[candidate]))
+                        changed = True
             if not template and key:
                 if decorations.get(key):
                     attrs.update(decorations[key])
@@ -300,7 +312,7 @@ class SiteEditor:
             (self.directory / (filename + '.json')).write_text(json.dumps(data, ensure_ascii=False))
         return render_node(document.root, False)
 
-    def render_block(self, block, attrs):
+    def render_block(self, block, attrs, effects):
         heading, description, default_style = PRESETS[block['type']]
         style = block.get('style', default_style)
         if style not in {'neutral', 'graphite'}:
@@ -309,14 +321,16 @@ class SiteEditor:
         if block['type'] == 'image' and block.get('src'):
             if not same_site_asset(block['src'], self.root):
                 raise ValueError('Invalid editor block image')
-            image = f'<img src="{escape(block["src"], quote=True)}" alt="{escape(block.get("alt", ""), quote=True)}" width="1200" height="800" loading="lazy">'
+            image = attrs_tag('img', {**effects['src'], 'src': block['src'], 'alt': block.get('alt', ''),
+                                      'width': '1200', 'height': '800', 'loading': 'lazy'})
         action = ''
         if block['type'] == 'action':
             href = block.get('href', '/quotation/')
             if not safe_link(href):
                 raise ValueError('Invalid editor block link')
             button_class = 'btn outline' if block.get('variant') == 'outline' else 'btn'
-            action = f'<a class="{button_class}" href="{escape(href, quote=True)}">{escape(block.get("button", "Request a Quote"))}</a>'
+            action = attrs_tag('a', {**effects['button'], 'class': button_class, 'href': href})
+            action += escape(block.get('button', 'Request a Quote')) + '</a>'
         items = ''
         if block['type'] in {'faq', 'features'}:
             entries = block.get('items', [])
@@ -332,9 +346,11 @@ class SiteEditor:
         attrs.update({'class': 'band editor-block', 'data-editor-surface': style})
         if block['type'] == 'image' and block.get('layout') == 'image-first':
             attrs['data-studio-layout'] = 'image-first'
+        title = attrs_tag('h2', effects['heading']) + escape(block.get('heading', heading)) + '</h2>'
+        copy = attrs_tag('p', {**effects['description'], 'class': 'lede'})
+        copy += escape(block.get('description', description)) + '</p>'
         return (attrs_tag('section', attrs) + '<div class="shell editor-block-layout">'
-                f'<div><h2>{escape(block.get("heading", heading))}</h2>'
-                f'<p class="lede">{escape(block.get("description", description))}</p>{action}</div>{image}{items}</div></section>')
+                f'<div>{title}{copy}{action}</div>{image}{items}</div></section>')
 
     def finish(self, reserved):
         (self.root / 'assets/studio-design.css').write_text('\n'.join(self.design_rules))

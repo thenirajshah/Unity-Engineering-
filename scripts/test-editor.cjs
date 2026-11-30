@@ -85,6 +85,33 @@ module.exports = async function testEditor({browser, serveBuiltFile}) {
     await chooseImage.click();
     assert(await form.getByLabel('Image',{exact:true}).evaluate(node => node === document.activeElement));
 
+    await form.getByRole('button',{name:'Animation',exact:true}).click();
+    const motion = page.getByRole('dialog',{name:'Animation',exact:true});
+    await motion.locator('#editor-motion-effect').selectOption('custom');
+    const code = motion.getByRole('textbox',{name:'Custom keyframe code',exact:true});
+    await code.fill('@keyframes broken { from { filter: url(attacker.svg); } to { filter: none; } }');
+    await motion.getByRole('button',{name:'Apply animation'}).click();
+    await motion.getByText('Unsupported animation property or value:',{exact:false}).waitFor();
+    await code.fill('@keyframes lift { from { transform: translateY(0); } to { transform: translateY(-12px); } }');
+    await motion.getByRole('button',{name:'Apply animation'}).click();
+    await motion.getByText('Animation added to the draft.').waitFor();
+    await motion.locator('#editor-motion-trigger').selectOption('click');
+    await motion.locator('#editor-motion-effect').selectOption('custom');
+    await code.fill('[{"opacity":1},{"opacity":0.6},{"opacity":1}]');
+    await motion.getByRole('button',{name:'Apply animation'}).click();
+    await motion.getByText('Animation added to the draft.').waitFor();
+    await motion.getByRole('button',{name:'Close',exact:true}).click();
+    await page.getByRole('button',{name:'Preview',exact:true}).click();
+    const motionImage = preview.locator('.hero-image img');
+    await motionImage.hover({force:true});
+    assert(await motionImage.evaluate(node => node.getAnimations().length > 0));
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.getByRole('heading',{name:'Site Studio'}).hover();
+    await motionImage.hover({force:true});
+    assert.equal(await motionImage.evaluate(node => node.getAnimations().length),0);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.getByRole('button',{name:'Back to editor',exact:true}).click();
+
     const intro = layers.getByRole('button',{name:'Built around your process.'});
     const hidden = await intro.locator('..').getAttribute('data-layer');
     await intro.click();
@@ -194,6 +221,9 @@ module.exports = async function testEditor({browser, serveBuiltFile}) {
     assert.equal(saved.theme.background,'#eee9df');
     assert.equal(saved.theme.accent,'#264653');
     assert.equal(saved.theme.buttonShape,'pill');
+    const [imageMotion] = Object.values(saved.pages['/'].motion);
+    assert.equal(imageMotion.hover.frames[1].transform,'translateY(-12px)');
+    assert.equal(imageMotion.click.frames[1].opacity,'0.6');
     assert.deepEqual(saved.newPages['/workshop-services/'], {
       title:'Workshop Services', description:'Learn about Unity Engineering fabrication services.', footer:true, header:true
     });
@@ -209,7 +239,7 @@ module.exports = async function testEditor({browser, serveBuiltFile}) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     assert(await page.getByLabel('Section',{exact:true}).isVisible());
     assert.deepEqual(errors,[]);
-    console.log('Website editor passed in-canvas text, contextual controls, undo and redo, section presets, draggable layers, image staging, responsive preview, draft restore, custom palettes, section styles, FAQs, SEO, new pages and safe publishing with mocked GitHub.');
+    console.log('Website editor passed in-canvas text, custom animation code and hover, contextual controls, undo and redo, section presets, draggable layers, image staging, responsive preview, draft restore, custom palettes, section styles, FAQs, SEO, new pages and safe publishing with mocked GitHub.');
   } finally {
     await context.close();
   }

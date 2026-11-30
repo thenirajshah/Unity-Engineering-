@@ -190,13 +190,16 @@ def page(path, title, summary, content, trail=(), structured=None, *, editor_tem
     bread = ''
     if path not in ('/', '/404.html'):
         bread = f'<nav class="shell breadcrumb" aria-label="Breadcrumb">{links([("/", "Home"), *((href,e(name)) for href,name in trail)], "")}<span aria-current="page">{e(title)}</span></nav>'
+    motion = ''
+    if editor_config.get('pages', {}).get(path, {}).get('motion'):
+        motion = f'<script src="/assets/studio-motion.js?v={MOTION_VERSION}" defer></script>'
     document = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(label)}</title><meta name="description" content="{e(summary)}">
 <meta property="og:title" content="{e(label)}"><meta property="og:description" content="{e(summary)}"><meta property="og:type" content="website">
 <meta property="og:site_name" content="Unity Engineering"><meta property="og:locale" content="en_IN">
 <meta property="og:image" content="{e(social)}"><meta name="twitter:card" content="summary_large_image">{canonical}
 <link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/site.css?v={ASSET_VERSION['css']}">
-{STUDIO_STYLESHEET}
+{STUDIO_STYLESHEET}{motion}
 <script type="application/ld+json">{json.dumps(schema, ensure_ascii=False).replace('<',chr(92)+'u003c')}</script><script src="/assets/site.js?v={ASSET_VERSION['js']}" defer></script>
 </head><body class="{page_type}">{header(path)}<main id="main" tabindex="-1">{bread}{content}</main>{footer()}</body></html>'''
     if editor_template:
@@ -516,6 +519,7 @@ shutil.copytree('public', DIST)
 for folder in ('renders', 'products', 'categories', 'details', 'models'):
     shutil.rmtree(DIST/'assets'/folder, ignore_errors=True)
 editor_config = {'accent': 'orange', 'global': {}, 'pages': {}} if os.environ.get('SITE_EDITOR_BASELINE') == '1' else json.loads(Path('src/site-editor.json').read_text())
+MOTION_VERSION = sha256(Path('public/assets/studio-motion.js').read_bytes()).hexdigest()[:10]
 STUDIO_STYLESHEET = ''
 if editor_config.get('theme') or any(settings.get('design') for settings in editor_config.get('pages', {}).values()):
     version = sha256(json.dumps(editor_config, sort_keys=True).encode()).hexdigest()[:10]

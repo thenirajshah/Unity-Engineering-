@@ -148,3 +148,14 @@
 .studio-item-controls > button { margin-top: .45rem; }
 .editor-preset-preview[data-kind="features"] span { height: 15px; width: 100%; border: 1px solid #b6c1c8; background: #fff; }
 .editor-preset-preview[data-kind="faq"] span { height: 9px; width: 100%; border-left: 3px solid #ff5500; }
+
+.studio-motion-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .6rem .9rem; }
+.studio-motion-grid :is(input,select), .studio-motion-code textarea { margin-top: .2rem; }
+.studio-motion-code { margin-top: .85rem; }
+.studio-motion-code textarea { font: 500 .8rem/1.45 var(--mono); }
+.studio-motion-code p { margin: .4rem 0; color: var(--ink); font-size: .8rem; }
+#editor-motion-form .studio-motion-check { display: flex; align-items: center; gap: .5rem; margin-top: .55rem; }
+#editor-motion-form .studio-motion-check input { width: 1rem; height: 1rem; min-height: 0; }
+#editor-motion-status { margin: .65rem 0; font-size: .82rem; color: #a03b12; overflow-wrap: anywhere; }
+#editor-motion-status:empty { margin: 0; }
+@media (max-width: 480px) { .studio-motion-grid { grid-template-columns: minmax(0,1fr); } }
