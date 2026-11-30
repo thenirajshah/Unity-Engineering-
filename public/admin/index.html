@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Manage Unity Engineering equipment photos and gallery uploads.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://api.github.com; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Image Admin | Unity Engineering</title>
+<link rel="icon" href="/assets/favicon.png">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/admin/admin.css">
+<script src="/admin/admin.js" defer></script>
+</head>
+<body>
+<header class="header">
+<div class="shell nav">
+<a href="/" class="brand" aria-label="Unity Engineering home"><img src="/assets/v3/logo-nav.webp" alt="" width="36" height="40"><span>UNITY <strong>ENGINEERING</strong></span></a>
+<a href="/gallery/">View gallery</a>
+</div>
+</header>
+<main class="shell admin-shell">
+<h1>Manage website images</h1>
+<p>Replace a product photo or add a new photo to the equipment gallery.</p>
+<section class="admin-panel" aria-labelledby="access-heading">
+<h2 id="access-heading">GitHub access</h2>
+<form id="access-form">
+<p id="access-help">Use a fine-grained GitHub token for Unity-Engineering- with Contents read and write permission. The token is cleared when you disconnect or reload.</p>
+<label for="access-token">GitHub access token</label>
+<input id="access-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="access-help" required>
+<div class="admin-actions">
+<button class="btn" id="connect" type="submit" disabled>Connect</button>
+<button class="btn outline" id="disconnect" type="button" hidden>Disconnect</button>
+<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create a GitHub token</a>
+</div>
+</form>
+<p id="access-status" role="status"></p>
+<noscript><p>Enable JavaScript to use the image admin.</p></noscript>
+</section>
+<section class="admin-panel" id="workspace" aria-labelledby="upload-heading" hidden>
+<h2 id="upload-heading">Photo upload</h2>
+<div class="admin-grid">
+<form id="image-form">
+<label for="operation">Action</label>
+<select id="operation"><option value="replace">Replace product photo</option><option value="gallery">Add photo to gallery</option></select>
+<label for="product">Equipment</label>
+<select id="product" required><option value="">Select equipment</option></select>
+<label for="photo-file">New photo</label>
+<input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="photo-help">
+<p id="photo-help">JPEG, PNG or WebP, up to 15 MB.</p>
+<div id="caption-field" hidden>
+<label for="caption">Gallery caption</label>
+<input id="caption" maxlength="160">
+</div>
+<label class="admin-confirm"><input type="checkbox" id="permission" required> I have permission to publish this image and it shows the selected equipment.</label>
+<button type="submit" id="publish" class="btn" disabled>Publish image</button>
+</form>
+<div>
+<figure class="admin-preview" id="current-preview" hidden><img id="current-photo" alt="Current product photo" width="640" height="400"><figcaption>Current product photo</figcaption></figure>
+<figure class="admin-preview" id="upload-preview" hidden><img id="new-photo" alt="Selected upload preview" width="640" height="400"><figcaption>New photo</figcaption></figure>
+</div>
+</div>
+<p id="publish-status" role="status"></p>
+<a id="commit-link" target="_blank" rel="noopener noreferrer" hidden>View GitHub commit</a>
+</section>
+</main>
+</body>
+</html>

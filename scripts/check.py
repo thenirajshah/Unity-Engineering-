@@ -51,7 +51,10 @@ class Document(HTMLParser):
             self.title += data
 
 assert len(products) == 23
-assert len(pages) == 45
+assert len(pages) == 46
+assert 'name="robots" content="noindex,nofollow"' in (out/'admin/index.html').read_text()
+if (out/'sitemap.xml').exists():
+    assert '/admin/<' not in (out/'sitemap.xml').read_text()
 removed_copy = ('Sizing on request', 'Capacity &amp; sizing', 'Required sizing', 'Working volume in kL')
 for path in pages:
     document = Document()

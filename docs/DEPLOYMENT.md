@@ -24,3 +24,13 @@ git remote add origin https://github.com/thenirajshah/Unity-Engineering-.git
 git push -u origin main
 git push origin --tags
 ```
+
+## Image admin
+
+Open [the production image admin](https://unity-engineering.pages.dev/admin/) in a current browser. Sign in to GitHub and create a fine-grained personal access token for the **Unity-Engineering-** repository only. Select **Repository permissions → Contents → Read and write** and choose an expiration. Paste the token into the production admin only. The application keeps the token in page memory and sends it directly to GitHub. Disconnect or reload to clear it.
+
+Choose a product and select **Replace product photo** or **Add photo to gallery**. Upload a JPEG, PNG or WebP up to 15 MB, review the preview, confirm you can publish it and select **Publish image**. The browser optimizes the photo to WebP and creates a smaller version for wide images. Use the optional caption for gallery uploads. The admin saves image files and the catalogue or gallery metadata in a single GitHub commit. Cloudflare Pages publishes subsequent changes from `main`. The commit link is available immediately. The public gallery and catalogue update after the Cloudflare build completes.
+
+Replacing a product photo updates its use on the website and retires its previous cover, component detail and drawing pair. Gallery uploads add a separate photo and keep the existing product photo. The downloadable PDF is refreshed separately by running the existing catalogue generation script. Git history keeps previous image versions.
+
+The production domain is required for publishing. GitHub enforces repository and branch permissions. An account whose token cannot write to `main` receives a publishing error.

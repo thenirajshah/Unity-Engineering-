@@ -1,0 +1,21 @@
+.header { color: #f3f2ee; }
+.admin-shell { max-width: 70rem; padding-block: clamp(2rem, 6vw, 5rem); }
+.admin-shell h1 { font-size: clamp(2.1rem, 5vw, 3.7rem); }
+.admin-shell h2 { font-size: clamp(1.4rem, 3vw, 2rem); }
+.admin-panel { margin-top: 1.5rem; background: var(--panel); border: 1px solid var(--line); padding: clamp(1rem, 3vw, 2rem); }
+.admin-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 1.5rem; }
+.admin-panel label { display: block; font-weight: 650; margin-top: 1rem; }
+.admin-panel input:not([type="checkbox"]), .admin-panel select {
+  display: block; width: 100%; min-width: 0; margin-top: .35rem; padding: .65rem;
+  color: var(--ink); background: var(--bg); border: 1px solid var(--line); font: inherit;
+}
+#access-token { max-width: 36rem; }
+.admin-panel .admin-confirm { font-weight: 400; margin-block: 1rem; }
+.admin-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1rem; margin-top: 1rem; }
+.admin-panel [role="status"] { margin: 1rem 0 0; overflow-wrap: anywhere; }
+.admin-panel [role="status"]:empty { margin: 0; }
+.admin-panel button:disabled { opacity: .55; cursor: not-allowed; }
+.admin-preview { margin: 0 0 1rem; border: 1px solid var(--line); }
+.admin-preview img { width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: contain; background: #e4e9ea; }
+.admin-preview figcaption { margin: 0; padding: .55rem .75rem; }
+@media (max-width: 680px) { .admin-grid { grid-template-columns: 1fr; } }
