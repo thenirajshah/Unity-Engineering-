@@ -21,6 +21,8 @@
   let inlineEntry = null;
   let canvasScale = 1;
   let previewMode = false;
+  let motionCleanup = null;
+  let testMotion = null;
 
   async function getData(file) {
     const response = await fetch(dataDirectory + file + '.json', {cache: 'no-store'});
@@ -555,6 +557,13 @@
       }
     }
     if (index >= 0) sectionDesign(panel,selected,!block && snapshot.groups[selected].locked);
+    if (index >= 0 || activeField) {
+      const animation = document.createElement('button');
+      animation.type = 'button';
+      animation.textContent = 'Animation';
+      animation.addEventListener('click',openMotion);
+      panel.append(animation);
+    }
     highlight(false);
     updateState();
   }
@@ -582,6 +591,7 @@
     const values = snapshot.fields[activeField]?.values;
     $('editor-inline').hidden = !values?.text?.length && !['heading','description','button'].includes(activeBlockField);
     $('editor-image-action').hidden = !values?.src && activeBlockField !== 'src';
+    $('editor-motion-context').hidden = !motionTargets().length;
     $('editor-link-action').hidden = !values?.href && activeBlockField !== 'button';
     const viewport = frame.parentElement.clientWidth;
     const top = Math.max(4, Math.min(rect.top * canvasScale - tools.offsetHeight - 5, frame.parentElement.clientHeight - tools.offsetHeight - 5));
@@ -668,6 +678,27 @@
     return section;
   }
 
+  function motionElement(doc,key) {
+    if (key.startsWith('block-') && key.includes('/')) {
+      const [section,field] = key.split('/');
+      return getElement(doc,section,'section')?.querySelector('[data-block-field="' + CSS.escape(field) + '"]');
+    }
+    return getElement(doc,key,'field') || getElement(doc,key,'section');
+  }
+
+  function syncMotion(doc, settings) {
+    motionCleanup?.();
+    motionCleanup = null;
+    doc.querySelectorAll('[data-studio-motion]').forEach(node => node.removeAttribute('data-studio-motion'));
+    for (const [key,triggers] of Object.entries(settings || {})) {
+      const node = motionElement(doc,key);
+      if (!node) continue;
+      const animations = Object.entries(triggers).map(([trigger,config]) => ({...config,trigger}));
+      node.dataset.studioMotion = JSON.stringify(animations);
+    }
+    if (previewMode && doc.querySelector('[data-studio-motion]')) motionCleanup = studioMotion.connect(doc);
+  }
+
   function applyPreview() {
     const doc = frame.contentDocument;
     const main = doc?.getElementById('main');
@@ -738,6 +769,7 @@
       }
       previous = node;
     }
+    syncMotion(doc,page.motion);
     highlight(false);
   }
 
@@ -751,6 +783,10 @@
   }
 
   function showFrame(html) {
+    motionCleanup?.();
+    motionCleanup = null;
+    testMotion?.cancel();
+    testMotion = null;
     const template = new DOMParser().parseFromString(html, 'text/html');
     template.querySelectorAll('script,[data-studio-css]').forEach(node => node.remove());
     const link = template.createElement('link');
@@ -1043,6 +1079,126 @@
     }
   });
 
+  const motionDialog = $('editor-motion-dialog');
+  const motionForm = $('editor-motion-form');
+  const motionStatus = $('editor-motion-status');
+  const motionValue = key => $('editor-motion-' + key);
+  const cssMotionExample = '@keyframes lift-and-settle {\n  0% { transform: translateY(0); opacity: 1; }\n  55% { transform: translateY(-12px); opacity: .8; }\n  100% { transform: translateY(0); opacity: 1; }\n}';
+
+  function motionTargets() {
+    const options = [];
+    if (activeBlockField) options.push([selected + '/' + activeBlockField,'Selected element']);
+    else if (activeField && snapshot.fields[activeField]?.group === selected) options.push([activeField,'Selected element']);
+    if (localSections().includes(selected)) options.push([selected,'Whole section']);
+    return options;
+  }
+
+  function motionOptions() {
+    const custom = motionValue('effect').value === 'custom';
+    const trigger = motionValue('trigger').value;
+    $('editor-motion-code-field').hidden = !custom;
+    motionValue('code').required = custom;
+    $('editor-motion-repeat-row').hidden = trigger !== 'scroll';
+    motionValue('iterations').disabled = trigger === 'progress';
+    motionValue('delay').disabled = trigger === 'progress';
+    motionValue('remove').disabled = !current().motion?.[motionValue('target').value]?.[trigger];
+    motionStatus.textContent = '';
+  }
+
+  function loadMotion() {
+    const trigger = motionValue('trigger').value;
+    const saved = current().motion?.[motionValue('target').value]?.[trigger];
+    const defaults = {hover:'lift',focus:'shadow',click:'pulse',progress:'parallax'};
+    motionValue('effect').value = saved?.effect || defaults[trigger] || 'up';
+    motionValue('easing').value = saved?.easing || (trigger === 'progress' ? 'steady' : 'smooth');
+    motionValue('duration').value = saved?.duration ?? 450;
+    motionValue('delay').value = saved?.delay ?? 0;
+    motionValue('iterations').value = saved?.iterations ?? 1;
+    motionValue('repeat').checked = Boolean(saved?.repeat);
+    motionValue('code').value = saved?.frames ? JSON.stringify(saved.frames,null,2) : '';
+    motionOptions();
+  }
+
+  function openMotion() {
+    const targets = motionTargets();
+    if (!targets.length) return;
+    setOptions(motionValue('target'),targets);
+    setOptions(motionValue('trigger'),Object.entries(studioMotion.triggers));
+    setOptions(motionValue('effect'),[
+      ...Object.entries(studioMotion.presets).map(([value,[label]]) => [value,label]),['custom','Custom keyframe code']
+    ]);
+    const easingNames = {smooth:'Ease in and out',out:'Ease out',in:'Ease in',steady:'Linear',spring:'Spring-like'};
+    setOptions(motionValue('easing'),Object.entries(easingNames));
+    motionValue('trigger').value = Object.keys(current().motion?.[targets[0][0]] || {})[0] || 'hover';
+    loadMotion();
+    motionDialog.showModal();
+  }
+
+  function readMotion() {
+    const trigger = motionValue('trigger').value;
+    const effect = motionValue('effect').value;
+    const config = {
+      trigger,effect,easing:motionValue('easing').value,duration:motionValue('duration').valueAsNumber,
+      delay:trigger === 'progress' ? 0 : motionValue('delay').valueAsNumber,
+      iterations:trigger === 'progress' ? 1 : motionValue('iterations').valueAsNumber
+    };
+    if (trigger === 'scroll' && motionValue('repeat').checked) config.repeat = true;
+    if (effect === 'custom') config.frames = studioMotion.parseCode(motionValue('code').value);
+    studioMotion.normalized(config);
+    return config;
+  }
+
+  $('editor-motion-context').addEventListener('click',openMotion);
+  $('editor-motion-close').addEventListener('click',() => motionDialog.close());
+  motionValue('target').addEventListener('change',loadMotion);
+  motionValue('trigger').addEventListener('change',loadMotion);
+  motionValue('effect').addEventListener('change',motionOptions);
+  motionValue('example').addEventListener('click',() => {
+    motionValue('code').value = cssMotionExample;
+    motionValue('code').focus();
+  });
+  motionValue('play').addEventListener('click',() => {
+    if (!motionForm.reportValidity()) return;
+    try {
+      const config = readMotion();
+      const node = motionElement(frame.contentDocument,motionValue('target').value);
+      if (!node || !node.getClientRects().length) throw new Error('Show the target in the active device view to play it.');
+      if (frame.contentWindow.matchMedia('(prefers-reduced-motion: reduce)').matches) throw new Error('Your device has reduced motion enabled.');
+      motionDialog.close();
+      node.scrollIntoView({block:'center',behavior:'instant'});
+      testMotion?.cancel();
+      testMotion = studioMotion.play(node,config);
+    } catch (error) {
+      motionStatus.textContent = error.message;
+    }
+  });
+  motionValue('remove').addEventListener('click',() => {
+    const effects = current().motion;
+    const key = motionValue('target').value;
+    delete effects[key][motionValue('trigger').value];
+    if (!Object.keys(effects[key]).length) delete effects[key];
+    applyPreview();
+    record();
+    loadMotion();
+    motionStatus.textContent = 'Animation removed from the draft.';
+  });
+  motionForm.addEventListener('submit',event => {
+    event.preventDefault();
+    try {
+      const config = readMotion();
+      const target = motionValue('target').value;
+      const effects = current().motion ||= {};
+      const {trigger,...animation} = config;
+      (effects[target] ||= {})[trigger] = animation;
+      applyPreview();
+      record();
+      motionOptions();
+      motionStatus.textContent = 'Animation added to the draft.';
+    } catch (error) {
+      motionStatus.textContent = error.message;
+    }
+  });
+
   $('editor-design-open').addEventListener('click', () => {
     $('editor-palette-preset').value = '';
     renderDesignDialog();
@@ -1136,6 +1292,11 @@
     order.splice(order.indexOf(selected) + 1,0,copy.id);
     page.blocks.push(copy);
     if (page.design?.[block.id]) page.design[copy.id] = structuredClone(page.design[block.id]);
+    if (page.motion) for (const [key,animation] of Object.entries(page.motion)) {
+      if (key === block.id || key.startsWith(block.id + '/')) {
+        page.motion[copy.id + key.slice(block.id.length)] = structuredClone(animation);
+      }
+    }
     page.order = order;
     applyPreview();
     record();
@@ -1212,6 +1373,9 @@
     if (block) {
       page.blocks = page.blocks.filter(item => item !== block);
       if (page.design) delete page.design[selected];
+      if (page.motion) for (const key of Object.keys(page.motion)) {
+        if (key === selected || key.startsWith(selected + '/')) delete page.motion[key];
+      }
       if (page.order) page.order = page.order.filter(key => key !== selected);
     } else {
       const hidden = new Set(page.hidden || []);
