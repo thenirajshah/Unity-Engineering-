@@ -17,6 +17,7 @@ ASSET_VERSION = {
 PRODUCTS = json.loads(Path('src/products.json').read_text())
 CATEGORIES = json.loads(Path('src/categories.json').read_text())
 PAGES = json.loads(Path('src/pages.json').read_text())
+GALLERY_UPLOADS = json.loads(Path('src/gallery-uploads.json').read_text())
 SHOWCASE = ['reactor-limpet', 'exchanger', 'anfd']
 HERO_PRODUCT = next(p for p in PRODUCTS if p['kind'] == 'reactor-jacket')
 EQUIPMENT_ENQUIRY = 'Enquire about this equipment'
@@ -367,6 +368,22 @@ def build_products():
         if not SITE:
             legacy.write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={url(p)}"><title>{e(title)}</title><a href="{url(p)}">Open {e(title)}</a></html>')
 
+def uploaded_gallery_images():
+    by_slug = {product['slug']: product for product in PRODUCTS}
+    images = [[] for _ in CATEGORIES]
+    for upload in reversed(GALLERY_UPLOADS):
+        product = by_slug[upload['product']]
+        photo = {**product, 'approved_image': upload['image']}
+        # Gallery copy describes the uploaded view without implying a project or specification.
+        visual = pic(photo)
+        images[product['cat']].append(
+            f'<figure data-reveal><a href="{url(product)}">{visual}</a>'
+            f'<figcaption><a href="{url(product)}">{e(product["title"])}</a>'
+            f'{e(upload["caption"])}</figcaption></figure>'
+        )
+    return [''.join(category) for category in images]
+
+
 def build_information():
     page(LEGACY_CATEGORY, 'Heat Exchangers & Columns', 'Find heat exchangers and columns in their dedicated categories.',
          intro('Equipment categories', 'Heat Exchangers & Columns', 'Browse either equipment category.')
@@ -412,6 +429,7 @@ def build_information():
     page('/contact/','Contact Us','Contact Unity Engineering in Ankleshwar, Gujarat for process equipment fabrication enquiries.',contact_intro+section('Ankleshwar, Gujarat','Contact the workshop.',contact_block(),'light',button('/quotation/','Start an equipment enquiry')))
     gallery_nav = '<nav class="shell gallery-nav" aria-label="Gallery categories">'+links([('#'+c[0],e(c[1])) for c in CATEGORIES],'')+'</nav>'
     galleries = []
+    uploads_by_category = uploaded_gallery_images()
     for i,(slug,title,_) in enumerate(CATEGORIES):
         gallery_products = (p for p in PRODUCTS if p['cat'] == i)
         images = ''.join(
@@ -420,7 +438,7 @@ def build_information():
             for original in gallery_products
             for p in [{**original, 'approved_image': original.get('gallery_image', original['approved_image'])}]
         )
-        galleries.append(f'<div id="{slug}">'+section('Equipment gallery',title,'<div class="image-grid gallery-grid">'+images+'</div>')+'</div>')
+        galleries.append(f'<div id="{slug}">'+section('Equipment gallery',title,'<div class="image-grid gallery-grid">'+uploads_by_category[i]+images+'</div>')+'</div>')
     page('/gallery/','Equipment Gallery','Equipment images by product family from Unity Engineering.',intro('Gallery','Equipment in detail.','Browse equipment images by category. Open a product to see its design and applications.','compact-intro')+gallery_nav+''.join(galleries))
     pdf_intro = intro('Product catalogue','Download the equipment catalogue.',f'A PDF guide with a full page and an image for each of our {len(PRODUCTS)} products.','compact-intro')
     pdf_actions = '<div class="shell actions catalogue-download">'+button('/assets/catalogue.pdf','Download equipment catalogue PDF')+button('/products/','Browse products online','outline')+'</div>'
@@ -464,7 +482,7 @@ redirects.extend(f'{old} {new} 301' for old,new in json.loads(Path('src/redirect
 (DIST/'_redirects').write_text('\n'.join(redirects)+'\n')
 if SITE:
     (DIST/'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n')
-    (DIST/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{e(SITE+path)}</loc></url>' for path in paths)+'</urlset>')
+    (DIST/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{e(SITE+path)}</loc></url>' for path in paths if path != '/admin/')+'</urlset>')
 else:
     (DIST/'robots.txt').write_text('User-agent: *\nDisallow: /\n')
 print(f'Built {len(paths)} routes plus custom 404 ({len(PRODUCTS)} equipment, {len(CATEGORIES)} categories)')

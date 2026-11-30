@@ -6,6 +6,7 @@ const path = require('node:path');
 const products = require('../src/products.json');
 const categories = require('../src/categories.json');
 const testLookbook = require('./test-lookbook.cjs');
+const testAdmin = require('./test-admin.cjs');
 
 const origin = 'https://unity-engineering.test';
 const types = {
@@ -21,7 +22,7 @@ async function run() {
   });
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const errors = [];
-  const headerConfig = fs.readFileSync('public/_headers','utf8').split('\n').slice(1).filter(Boolean);
+  const headerConfig = fs.readFileSync('public/_headers','utf8').split('\n\n')[0].split('\n').slice(1).filter(Boolean);
   const securityHeaders = Object.fromEntries(headerConfig.map((line) => {
     const colon = line.indexOf(':');
     return [line.slice(0,colon).trim(),line.slice(colon + 1).trim()];
@@ -59,11 +60,12 @@ async function run() {
       errors.push(`${response.status()} ${response.url()}`);
     }
   });
+  await testAdmin({browser, serveBuiltFile});
   await testLookbook({ browser, page, origin, serveBuiltFile });
   const routes = fs.readdirSync('dist', { recursive:true })
     .filter(name => name.endsWith('index.html'))
     .map(name => '/' + name.replace(/index\.html$/, ''));
-  assert.equal(routes.length, 44);
+  assert.equal(routes.length, 45);
   for (const width of [320,360,375,390,430,768,1024,1440,1920,2560]) {
     await page.setViewportSize({width, height:900});
     for (const route of routes) {
@@ -98,23 +100,29 @@ async function run() {
   await page.goto(origin + '/products/shell-tube-heat-exchanger/');
   const fullView = page.locator('.product-image-link img');
   await fullView.evaluate(img => img.decode());
-  const photoBounds = await fullView.boundingBox();
-  assert(photoBounds.width / photoBounds.height > 1.8);
+  const exchanger = products.find(p => p.kind === 'exchanger').approved_image;
+  if (exchanger.full) {
+    const photoBounds = await fullView.boundingBox();
+    assert(photoBounds.width / photoBounds.height > 1.8);
+  }
+  const exchangerPath = '/assets/' + (exchanger.full || exchanger).asset;
   assert.equal(await page.locator('#product-photos figcaption').count(), 0);
   const zoomEquipment = page.getByRole('link', {name:'Zoom equipment image'});
   await zoomEquipment.click();
   const largeView = page.getByRole('dialog', {name:'Equipment image'}).locator('img');
   await largeView.evaluate(img => img.decode());
-  assert.match(await largeView.getAttribute('src'), /shell-tube-heat-exchanger-wide\.webp$/);
+  assert.equal(await largeView.getAttribute('src'), exchangerPath);
   await page.screenshot({path:'test-results/exchanger-zoom-390.png'});
   await page.getByRole('button', {name:'Close image'}).click();
-  await page.getByRole('button', {name:'Component detail'}).click();
-  await zoomEquipment.click();
-  await largeView.evaluate(img => img.decode());
-  assert.match(await largeView.getAttribute('src'), /shell-tube-heat-exchanger-crop\.webp$/);
-  await page.getByRole('button', {name:'Close image'}).click();
-  await page.getByRole('button', {name:'Full equipment'}).click();
-  assert.match(await fullView.getAttribute('src'), /shell-tube-heat-exchanger-wide\.webp$/);
+  if (exchanger.detail && !exchanger.verified_comparison?.verified) {
+    await page.getByRole('button', {name:'Component detail'}).click();
+    await zoomEquipment.click();
+    await largeView.evaluate(img => img.decode());
+    assert.equal(await largeView.getAttribute('src'), '/assets/' + exchanger.detail);
+    await page.getByRole('button', {name:'Close image'}).click();
+    await page.getByRole('button', {name:'Full equipment'}).click();
+    assert.equal(await fullView.getAttribute('src'), exchangerPath);
+  }
 
 
   await page.setViewportSize({width:1440,height:950});
@@ -163,14 +171,19 @@ async function run() {
   const galleryPhoto = page.locator('.product-image-link img');
   await galleryPhoto.evaluate(image => image.decode());
   await page.screenshot({path:'test-results/reactor-1440.png'});
-  await page.getByRole('button',{name:'Component detail'}).click();
-  assert.match(await galleryPhoto.getAttribute('src'), /-crop\.webp/);
+  const limpet = products.find(p => p.kind === 'reactor-limpet');
+  const limpetPhoto = limpet.approved_image;
+  const hasDetail = limpetPhoto.detail && !limpetPhoto.verified_comparison?.verified;
+  if (hasDetail) {
+    await page.getByRole('button',{name:'Component detail'}).click();
+    assert.equal(await galleryPhoto.getAttribute('src'), '/assets/' + limpetPhoto.detail);
+  }
   await page.getByRole('link',{name:'Zoom equipment image'}).click();
   await page.locator('.image-dialog img').evaluate(image => image.decode());
   assert(await page.getByRole('dialog',{name:'Equipment image'}).isVisible());
   await page.keyboard.press('Escape');
-  await page.getByRole('button',{name:'Full equipment'}).click();
-  assert(!/-crop\.webp/.test(await galleryPhoto.getAttribute('src')));
+  if (hasDetail) await page.getByRole('button',{name:'Full equipment'}).click();
+  assert.equal(await galleryPhoto.getAttribute('src'), '/assets/' + (limpetPhoto.full || limpetPhoto).asset);
   const productWhatsApp = new URL(await page.getByRole('link',{name:'Enquire on WhatsApp'}).getAttribute('href'));
   assert.equal(productWhatsApp.pathname, '/919898828701');
   assert(productWhatsApp.searchParams.get('text').includes('Limpet Coil Reactors'));
@@ -247,9 +260,9 @@ async function run() {
   await page.waitForFunction(() => document.querySelector('#equipment-name')?.value === 'jacketed-reactor');
   assert.equal(await page.locator('#equipment-name option:checked').textContent(), 'Jacketed Reactor');
   await page.goto(origin + '/gallery/');
-  const galleryPhotoV31 = page.locator('img[src*="limpet-coil-reactors-gallery-v31"]');
-  await galleryPhotoV31.scrollIntoViewIfNeeded();
-  await galleryPhotoV31.evaluate(img => img.decode());
+  const limpetGalleryPhoto = page.locator(`img[src="/assets/${(limpet.gallery_image || limpetPhoto).asset}"]`);
+  await limpetGalleryPhoto.scrollIntoViewIfNeeded();
+  await limpetGalleryPhoto.evaluate(img => img.decode());
   for (const [slug] of categories) {
     assert.equal((await page.goto(origin + '/products/categories/' + slug + '/')).status(),200);
   }
@@ -284,7 +297,7 @@ async function run() {
   await page.goto(origin);
   await page.locator('.hero-art img').evaluate(image => image.decode());
   await page.screenshot({path:'test-results/home-390.png'});
-  console.log('Chromium passed all 44 routes at ten viewport widths, navigation, zoom, product WhatsApp, filters, quotation drafts, gallery images, no 3D requests, legacy enquiry, shareable filters, 404 and PDF checks.');
+  console.log('Chromium passed all 45 routes at ten viewport widths, navigation, zoom, product WhatsApp, filters, quotation drafts, gallery images, no 3D requests, legacy enquiry, shareable filters, 404 and PDF checks.');
   await browser.close();
 }
 run().catch((error) => { console.error(error); process.exit(1); });

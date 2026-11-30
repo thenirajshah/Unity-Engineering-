@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "python3 scripts/build.py",
-    "lint": "node --check public/assets/site.js && node --check public/assets/lineup.js",
+    "lint": "node --check public/assets/site.js && node --check public/assets/lineup.js && node --check public/admin/admin.js",
     "check": "python3 -m py_compile scripts/build.py && node --check scripts/geometry.cjs",
     "test": "python3 scripts/check.py"
   },
