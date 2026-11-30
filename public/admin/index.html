@@ -28,8 +28,8 @@
 <button id="show-editor" type="button" aria-pressed="false">Website Editor</button>
 <button id="show-media" type="button" aria-pressed="true">Product photos &amp; gallery</button>
 </nav>
-<section class="admin-panel" aria-labelledby="access-heading">
-<h2 id="access-heading">GitHub access</h2>
+<section class="admin-panel" id="admin-access" aria-labelledby="access-heading">
+<div class="access-title"><h2 id="access-heading">GitHub access</h2><button type="button" id="editor-close-access" hidden>Close</button></div>
 <form id="access-form">
 <p id="access-help">Use a fine-grained GitHub token for Unity-Engineering- with Contents read and write permission. The token is cleared when you disconnect or reload.</p>
 <label for="access-token">GitHub access token</label>
@@ -71,13 +71,16 @@
 </section>
 <section class="admin-editor" id="editor" aria-labelledby="editor-title" hidden>
 <div class="editor-toolbar">
-<div><p class="kicker">Unity Engineering</p><h2 id="editor-title">Website Editor</h2></div>
-<div class="editor-toolbar-actions">
+<div class="editor-title"><span class="editor-project">UNITY ENGINEERING</span><h2 id="editor-title">Site Studio</h2></div>
 <div class="editor-page-control"><label for="editor-page">Page</label><select id="editor-page"></select></div>
 <div class="editor-devices" role="group" aria-label="Preview size">
 <button type="button" id="editor-desktop" aria-pressed="true">Desktop</button>
 <button type="button" id="editor-mobile" aria-pressed="false">Mobile</button>
 </div>
+<div class="editor-toolbar-actions">
+<button type="button" id="editor-undo" disabled>Undo</button>
+<button type="button" id="editor-redo" disabled>Redo</button>
+<button type="button" id="editor-open-access" aria-expanded="false" aria-controls="admin-access">Connect GitHub</button>
 <button type="button" class="btn" id="editor-publish" disabled>Publish website</button>
 </div>
 </div>
@@ -86,33 +89,45 @@
 <a id="editor-commit" target="_blank" rel="noopener noreferrer" hidden>View GitHub commit</a>
 </div>
 <div id="editor-shell" class="editor-workspace" hidden>
-<aside class="editor-sidebar" aria-label="Sections and editing controls">
-<div class="editor-sidebar-group">
-<label for="editor-accent">Site accent</label>
-<select id="editor-accent"><option value="orange">Unity orange</option><option value="blue">Steel blue</option><option value="forest">Deep green</option></select>
-</div>
-<div class="editor-sidebar-group">
-<label for="editor-section">Section</label>
-<select id="editor-section"></select>
+<aside class="editor-layers" aria-label="Page structure">
+<div class="editor-pane-head"><h3>Layers</h3><button type="button" id="editor-library-open">Add section</button></div>
+<div class="editor-layer-picker"><label for="editor-section">Section</label><select id="editor-section"></select></div>
+<ol id="editor-layer-list" class="editor-layer-list"></ol>
+<div class="editor-layer-controls">
 <div class="editor-section-actions">
 <button type="button" id="editor-up">Move up</button>
 <button type="button" id="editor-down">Move down</button>
 <button type="button" id="editor-visibility">Hide section</button>
 </div>
-</div>
-<div class="editor-sidebar-group" id="editor-settings"></div>
-<div class="editor-sidebar-group">
-<label for="editor-preset">Section templates</label>
-<select id="editor-preset"></select>
-<button type="button" id="editor-add">Add section</button>
-</div>
 <button type="button" id="editor-restore">Discard draft</button>
+</div>
 </aside>
 <div class="editor-canvas">
-<p>Click text, a button or an image in the preview to edit it.</p>
+<div class="editor-canvas-head"><strong id="editor-canvas-page">Home</strong><span>Double-click text to edit</span></div>
+<div class="editor-paper">
 <iframe id="editor-frame" title="Website design preview" sandbox="allow-same-origin"></iframe>
+<div id="editor-context" class="editor-context" role="group" aria-label="Selected element tools" hidden>
+<button type="button" id="editor-inline">Edit text</button>
+<button type="button" id="editor-image-action">Change image</button>
+<button type="button" id="editor-link-action">Edit link</button>
+<button type="button" id="editor-inspect">Settings</button>
 </div>
 </div>
+</div>
+<aside class="editor-inspector" id="editor-inspector" aria-label="Selected element settings">
+<div class="editor-pane-head"><h3>Inspector</h3></div>
+<div class="editor-inspector-content">
+<p class="editor-selection" id="editor-selection"></p>
+<div class="editor-sidebar-group" id="editor-settings"></div>
+<div class="editor-sidebar-group editor-design"><label for="editor-accent">Site accent</label>
+<select id="editor-accent"><option value="orange">Unity orange</option><option value="blue">Steel blue</option><option value="forest">Deep green</option></select></div>
+</div>
+</aside>
+</div>
+<dialog id="editor-library" class="editor-library" aria-labelledby="editor-library-title">
+<div class="editor-library-head"><div><h3 id="editor-library-title">Add a section</h3><p>Choose a layout to insert after the selected section.</p></div><button type="button" id="editor-library-close">Close</button></div>
+<div class="editor-presets" id="editor-presets"></div>
+</dialog>
 </section>
 </main>
 </body>

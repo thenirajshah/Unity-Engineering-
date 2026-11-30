@@ -65,27 +65,42 @@ module.exports = async function testEditor({browser, serveBuiltFile}) {
     await page.goto(origin + '/admin/#website-editor');
     const preview = page.frameLocator('#editor-frame');
     const form = page.locator('#editor-settings');
-    const dropdown = page.getByLabel('Section',{exact:true});
+    const layers = page.locator('#editor-layer-list');
     const publish = page.getByRole('button',{name:'Publish website'});
     await preview.locator('.hero h1').waitFor();
     assert.match(await preview.locator('.hero h1').innerText(), /Process Equipment/);
+    assert(await preview.locator('#navigation').isVisible());
     assert(await page.getByRole('button',{name:'Discard draft'}).isDisabled());
-    await preview.locator('.hero h1').click({position:{x:8,y:8},force:true});
-    await form.getByLabel('Text',{exact:true}).fill('Fabricated in Ankleshwar');
+    await preview.locator('.hero h1').dblclick({position:{x:8,y:8},force:true});
+    const inline = preview.getByRole('textbox',{name:'Edit selected text'});
+    await inline.fill('Fabricated in Ankleshwar');
+    await inline.press('Enter');
     assert.match(await preview.locator('.hero h1').innerText(), /^Fabricated in Ankleshwar/);
-    const hidden = await dropdown.locator('option').evaluateAll(options => options.find(item => item.textContent.includes('Built around')).value);
-    await dropdown.selectOption(hidden);
+    await page.getByRole('button',{name:'Undo',exact:true}).click();
+    assert.match(await preview.locator('.hero h1').innerText(), /^Pharmaceutical/);
+    await page.getByRole('button',{name:'Redo',exact:true}).click();
+    assert.match(await preview.locator('.hero h1').innerText(), /^Fabricated in Ankleshwar/);
+    await preview.locator('.hero-image img').click({force:true});
+    const chooseImage = page.getByRole('button',{name:'Change image',exact:true});
+    await chooseImage.click();
+    assert(await form.getByLabel('Image',{exact:true}).evaluate(node => node === document.activeElement));
+
+    const intro = layers.getByRole('button',{name:'Built around your process.'});
+    const hidden = await intro.locator('..').getAttribute('data-layer');
+    await intro.click();
     await page.getByRole('button',{name:'Hide section'}).click();
     assert(await preview.locator('[data-editor-section="' + hidden + '"]').isHidden());
-    await page.getByLabel('Section templates').selectOption('image');
-    await page.getByRole('button',{name:'Add section'}).click();
+    await page.getByRole('button',{name:'Add section',exact:true}).click();
+    await page.getByRole('dialog',{name:'Add a section'}).getByRole('button',{name:'Image and text'}).click();
     await form.getByLabel('Heading').fill('Inside the workshop');
     await form.getByLabel('Upload an image').setInputFiles({
       name:'workshop.webp',mimeType:'image/webp',buffer:readFileSync('public/assets/fabrication/welding.webp')
     });
     await preview.locator('.editor-block img').waitFor();
     assert.match(await preview.locator('.editor-block img').getAttribute('src'), /^data:image\/webp/);
-    await page.getByRole('button',{name:'Move up'}).click();
+    const inserted = layers.locator('[data-layer^="block-"]');
+    const drop = layers.locator('[data-layer="' + hidden + '"]');
+    await inserted.locator('.editor-grip').dragTo(drop, {targetPosition:{x:20,y:3}});
     assert.equal(await preview.locator('#main > [data-editor-section]').nth(2).locator('h2').innerText(),'Inside the workshop');
     await page.getByLabel('Site accent').selectOption('blue');
     await page.getByRole('button',{name:'Mobile',exact:true}).click();
@@ -97,8 +112,10 @@ module.exports = async function testEditor({browser, serveBuiltFile}) {
     await page.reload();
     await preview.getByRole('heading',{name:'Inside the workshop'}).waitFor();
     assert(await publish.isDisabled());
+    await page.getByRole('button',{name:'Connect GitHub'}).click();
     await page.getByLabel('GitHub access token').fill('github_pat_editor_fixture');
     await page.getByRole('button',{name:'Connect',exact:true}).click();
+    await page.getByRole('button',{name:'Close',exact:true}).click();
     await publish.click();
     await page.getByText('Could not publish. A newer website edit', {exact:false}).waitFor();
     assert.equal(saved,null);
@@ -109,8 +126,11 @@ module.exports = async function testEditor({browser, serveBuiltFile}) {
     assert.equal(saved.accent,'blue');
     assert(saved.pages['/'].hidden.includes(hidden));
     assert.equal(saved.pages['/'].blocks[0].heading,'Inside the workshop');
+    await page.setViewportSize({width:390,height:844});
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    assert(await page.getByLabel('Section',{exact:true}).isVisible());
     assert.deepEqual(errors,[]);
-    console.log('Website editor passed visual edits, section presets, image staging, ordering, hiding, responsive preview, draft restore and safe publishing with mocked GitHub.');
+    console.log('Website editor passed in-canvas text, contextual controls, undo and redo, section presets, draggable layers, image staging, responsive preview, draft restore and safe publishing with mocked GitHub.');
   } finally {
     await context.close();
   }

@@ -250,6 +250,10 @@ function showEditor(active) {
   $('show-editor').setAttribute('aria-pressed', String(active));
   $('show-media').setAttribute('aria-pressed', String(!active));
   $('editor').hidden = !active;
+  document.body.classList.toggle('studio-mode', active);
+  $('admin-access').hidden = active;
+  $('editor-open-access').setAttribute('aria-expanded', 'false');
+  $('editor-close-access').hidden = !active;
   $('workspace').hidden = active || !editorAccess.connected();
   if (active) document.dispatchEvent(new Event('site-editor-open'));
 }
