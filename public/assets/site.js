@@ -40,13 +40,14 @@ window.addEventListener('pageshow', updateHeader);
 
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 if (motion.matches && 'IntersectionObserver' in window) {
+  const revealThreshold = .1;
   const reveal = new IntersectionObserver(entries => {
     for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
+      if (entry.intersectionRatio < revealThreshold) continue;
       reveal.unobserve(entry.target);
       if (motion.matches) entry.target.classList.add('revealed');
     }
-  }, { threshold: .1 });
+  }, { threshold: revealThreshold });
   for (const element of document.querySelectorAll('[data-reveal]')) reveal.observe(element);
 }
 
