@@ -13,6 +13,13 @@
   let busy = false;
   let assets = [];
   let staged = {};
+  let history = [];
+  let historyIndex = -1;
+  let dragged = '';
+  let activeBlockField = '';
+  let contextActive = false;
+  let inlineEntry = null;
+  let canvasScale = 1;
 
   async function getData(file) {
     const response = await fetch(dataDirectory + file + '.json', {cache: 'no-store'});
@@ -42,6 +49,9 @@
   function updateState() {
     publishButton.disabled = !draft || !changed() || !editorAccess.connected() || busy || loading;
     $('editor-restore').disabled = !draft || !changed() || busy || loading;
+    $('editor-undo').disabled = busy || loading || historyIndex < 1;
+    $('editor-redo').disabled = busy || loading || historyIndex + 1 >= history.length;
+    $('editor-open-access').textContent = editorAccess.connected() ? 'GitHub connected' : 'Connect GitHub';
   }
 
   function tidy() {
@@ -53,7 +63,13 @@
     }
   }
 
-  function record() {
+  function record(track = true) {
+    tidy();
+    const state = JSON.stringify(draft);
+    if (track && state !== history[historyIndex]) {
+      history = [...history.slice(0, historyIndex + 1), state].slice(-41);
+      historyIndex = history.length - 1;
+    }
     let stored = true;
     try {
       if (changed()) localStorage.setItem(storageKey, JSON.stringify({baseline, draft, staged}));
@@ -63,8 +79,8 @@
     }
     $('editor-commit').hidden = true;
     status.textContent = changed()
-      ? (editorAccess.connected() ? 'Draft has unpublished changes.' : 'Draft has unpublished changes. Connect GitHub above to publish.')
-      : 'Draft matches the published design.';
+      ? (editorAccess.connected() ? 'Draft has unpublished changes.' : 'Draft saved in this browser. Connect GitHub to publish.')
+      : 'Published design · No unsaved changes';
     if (!stored && changed()) status.textContent += ' This draft is only saved in the open tab.';
     updateState();
   }
@@ -75,6 +91,8 @@
     const input = document.createElement(type);
     if (options) setOptions(input, options);
     input.value = value;
+    input.dataset.editorControl = title;
+    input.setAttribute('aria-label', title);
     if (type === 'textarea') {
       input.rows = 3;
       input.maxLength = 5000;
@@ -247,20 +265,48 @@
     }
   }
 
+  function renderLayers(entries, reorderable) {
+    const list = $('editor-layer-list');
+    list.replaceChildren(...entries.map(([key, name]) => {
+      const row = document.createElement('li');
+      row.dataset.layer = key;
+      row.toggleAttribute('data-selected', key === selected);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = name;
+      button.setAttribute('aria-pressed', String(key === selected));
+      button.addEventListener('click', () => selectGroup(key, '', true));
+      if (reorderable.includes(key)) {
+        const grip = document.createElement('span');
+        grip.className = 'editor-grip';
+        grip.draggable = true;
+        grip.title = 'Drag to reorder';
+        grip.setAttribute('aria-hidden', 'true');
+        row.append(grip);
+      }
+      row.append(button);
+      return row;
+    }));
+  }
+
   function renderControls() {
     const page = current();
     const list = localSections();
     const blocks = new Map((page.blocks || []).map(item => [item.id, item]));
     if (!list.includes(selected) && !['header', 'footer'].includes(selected)) selected = list[0] || 'header';
-    setOptions($('editor-section'), [
+    const entries = [
       ...list.map(key => [key, ((page.hidden || []).includes(key) ? '(Hidden) ' : '') + (blocks.get(key)?.heading || snapshot.groups[key]?.label || 'New section')]),
       ['header', snapshot.groups.header.label], ['footer', snapshot.groups.footer.label]
-    ]);
+    ];
+    setOptions($('editor-section'), entries);
+    renderLayers(entries, list);
+    $('editor-selection').textContent = entries.find(([key]) => key === selected)?.[1] || 'Page section';
     $('editor-section').value = selected;
     const index = list.indexOf(selected);
     $('editor-up').disabled = index < 1;
     $('editor-down').disabled = index < 0 || index >= list.length - 1;
     const block = blocks.get(selected);
+    if (!block) activeBlockField = '';
     $('editor-visibility').disabled = !block && (index < 0 || snapshot.groups[selected].locked);
     $('editor-visibility').textContent = block ? 'Remove section' : (page.hidden || []).includes(selected) ? 'Show section' : 'Hide section';
     const panel = $('editor-settings');
@@ -294,17 +340,55 @@
     return doc.querySelector('[data-editor-' + type + '="' + CSS.escape(key) + '"]');
   }
 
+  function selectedElement(doc) {
+    const block = (current().blocks || []).find(item => item.id === selected);
+    const section = getElement(doc, selected, 'section');
+    if (block) return (activeBlockField && section?.querySelector('[data-block-field="' + activeBlockField + '"]')) || section;
+    if (activeField && snapshot.fields[activeField]?.group === selected) return getElement(doc, activeField, 'field');
+    return section || doc.querySelector(selected === 'footer' ? 'footer' : 'header');
+  }
+
+  function positionContext() {
+    const tools = $('editor-context');
+    const doc = frame.contentDocument;
+    const node = doc?.getElementById('main') && contextActive && !inlineEntry && selectedElement(doc);
+    const rect = node && node.getBoundingClientRect();
+    const visible = rect && rect.height > 0 && rect.bottom > 0 && rect.top < frame.clientHeight;
+    tools.hidden = !visible;
+    if (!visible) return;
+    const values = snapshot.fields[activeField]?.values;
+    $('editor-inline').hidden = !values?.text?.length && !['heading','description','button'].includes(activeBlockField);
+    $('editor-image-action').hidden = !values?.src && activeBlockField !== 'src';
+    $('editor-link-action').hidden = !values?.href && activeBlockField !== 'button';
+    const viewport = frame.parentElement.clientWidth;
+    const top = Math.max(4, Math.min(rect.top * canvasScale - tools.offsetHeight - 5, frame.parentElement.clientHeight - tools.offsetHeight - 5));
+    const left = Math.max(4, Math.min(frame.offsetLeft + rect.left * canvasScale, viewport - tools.offsetWidth - 4));
+    tools.style.top = top + 'px';
+    tools.style.left = left + 'px';
+  }
+
+  function fitCanvas() {
+    const paper = frame.parentElement;
+    if (!paper.clientWidth || !paper.clientHeight) return;
+    const width = frame.hasAttribute('data-mobile') ? 390 : Math.max(paper.clientWidth, 1200);
+    canvasScale = Math.min(1, paper.clientWidth / width);
+    frame.style.width = width + 'px';
+    frame.style.height = Math.floor(paper.clientHeight / canvasScale) + 'px';
+    frame.style.left = Math.max(0, (paper.clientWidth - width * canvasScale) / 2) + 'px';
+    frame.style.transform = 'scale(' + canvasScale + ')';
+    positionContext();
+  }
+
   function highlight(scroll) {
     const doc = frame.contentDocument;
     if (!doc?.getElementById('main')) return;
     doc.querySelectorAll('[data-editor-focus]').forEach(node => node.removeAttribute('data-editor-focus'));
-    const block = (current().blocks || []).some(item => item.id === selected);
-    const highlighted = (!block && activeField && snapshot.fields[activeField]?.group === selected && getElement(doc, activeField, 'field'))
-      || getElement(doc, selected, 'section') || doc.querySelector(selected === 'footer' ? 'footer' : 'header');
+    const highlighted = selectedElement(doc);
     if (highlighted) {
       highlighted.setAttribute('data-editor-focus', '');
       if (scroll && !highlighted.hidden) highlighted.scrollIntoView({block:'center', behavior:'instant'});
     }
+    positionContext();
   }
 
   function blockPreview(doc, block, existing) {
@@ -317,14 +401,17 @@
     const copy = doc.createElement('div');
     const heading = doc.createElement('h2');
     heading.textContent = block.heading;
+    heading.dataset.blockField = 'heading';
     const description = doc.createElement('p');
     description.className = 'lede';
     description.textContent = block.description;
+    description.dataset.blockField = 'description';
     copy.append(heading, description);
     if (block.type === 'action') {
       const link = doc.createElement('a');
       link.className = 'btn';
       link.textContent = block.button;
+      link.dataset.blockField = 'button';
       link.href = block.href;
       copy.append(link);
     }
@@ -333,6 +420,7 @@
       const img = doc.createElement('img');
       img.src = staged[block.src]?.data || block.src;
       img.alt = block.alt || '';
+      img.dataset.blockField = 'src';
       layout.append(img);
     }
     section.replaceChildren(layout);
@@ -393,9 +481,11 @@
     highlight(false);
   }
 
-  function selectGroup(group, field = '', scroll = false) {
+  function selectGroup(group, field = '', scroll = false, blockField = '') {
     selected = group;
     activeField = field;
+    activeBlockField = blockField;
+    contextActive = true;
     renderControls();
     highlight(scroll);
   }
@@ -418,12 +508,19 @@
           });
           node.__editorSrcset = node.getAttribute('srcset');
         }
-        doc.addEventListener('click', event => {
+        function pick(event, editText) {
+          if (event.target.closest('.editor-inline-entry')) return;
           event.preventDefault();
           const key = event.target.closest('[data-editor-field]')?.dataset.editorField;
           const group = snapshot.fields[key]?.group || event.target.closest('[data-editor-section]')?.dataset.editorSection;
-          if (group) selectGroup(group, key);
-        });
+          if (group) {
+            selectGroup(group, key, false, event.target.closest('[data-block-field]')?.dataset.blockField);
+            if (editText) editInline();
+          }
+        }
+        doc.addEventListener('click', event => pick(event, false));
+        doc.addEventListener('dblclick', event => pick(event, true));
+        doc.addEventListener('scroll', positionContext, {passive:true});
         resolve();
       }, {once: true});
       frame.srcdoc = '<!doctype html>' + template.documentElement.outerHTML;
@@ -444,8 +541,13 @@
       snapshot = next;
       selected = snapshot.sections[0] || 'header';
       activeField = '';
+      activeBlockField = '';
+      contextActive = false;
+      $('editor-context').hidden = true;
       $('editor-page').value = route.path;
+      $('editor-canvas-page').textContent = route.path === '/' ? 'Home' : route.title;
       $('editor-shell').hidden = false;
+      fitCanvas();
       await showFrame(snapshot.html);
       applyPreview();
       renderControls();
@@ -459,17 +561,145 @@
     }
   }
 
+  function editInline() {
+    const doc = frame.contentDocument;
+    const node = selectedElement(doc);
+    const block = (current().blocks || []).find(item => item.id === selected);
+    const blockKey = activeBlockField;
+    const fieldKey = activeField;
+    const field = snapshot.fields[fieldKey];
+    if (inlineEntry || (!block && !field?.values.text?.length)) return;
+    if (block && !['heading','description','button'].includes(blockKey)) return;
+    const part = [...node.childNodes].find(child => child.nodeType === 3 && (block || child.__editorPart !== undefined));
+    if (!part) return;
+    const entry = doc.createElement('span');
+    entry.className = 'editor-inline-entry';
+    entry.contentEditable = 'plaintext-only';
+    entry.setAttribute('role','textbox');
+    entry.setAttribute('aria-label','Edit selected text');
+    entry.textContent = part.nodeValue.trim();
+    const original = entry.textContent;
+    inlineEntry = entry;
+    $('editor-context').hidden = true;
+    part.replaceWith(entry);
+    function finish(accept) {
+      if (inlineEntry !== entry) return;
+      inlineEntry = null;
+      const text = entry.textContent.trim().slice(0,5000);
+      entry.replaceWith(part);
+      if (accept && text !== original) {
+        if (block) block[blockKey] = text;
+        else {
+          const target = ['header','footer'].includes(field.group) ? draft.global : (current().fields ||= {});
+          ((target[fieldKey] ||= {}).text ||= {})[part.__editorPart] = text;
+        }
+        applyPreview();
+        record();
+        renderControls();
+      }
+      positionContext();
+    }
+    entry.addEventListener('blur', () => finish(true));
+    entry.addEventListener('keydown', event => {
+      if (event.key === 'Escape' || event.key === 'Enter') {
+        event.preventDefault();
+        finish(event.key === 'Enter');
+      }
+    });
+    entry.focus();
+    // The selected words can be replaced immediately by typing.
+    const range = doc.createRange();
+    range.selectNodeContents(entry);
+    doc.getSelection().removeAllRanges();
+    doc.getSelection().addRange(range);
+  }
+
+  function focusSettings(label) {
+    const control = label && $('editor-settings').querySelector('[data-editor-control="' + label + '"]');
+    if (control) {
+      control.focus();
+      control.scrollIntoView({block:'nearest'});
+    } else {
+      $('editor-inspector').scrollIntoView({block:'nearest'});
+    }
+  }
+
+  function toggleAccess(open) {
+    $('admin-access').hidden = !open;
+    $('editor-open-access').setAttribute('aria-expanded', String(open));
+    if (open) (editorAccess.connected() ? $('disconnect') : $('access-token')).focus();
+    else $('editor-open-access').focus();
+  }
+
+  function travel(offset) {
+    const index = historyIndex + offset;
+    if (!history[index]) return;
+    historyIndex = index;
+    draft = JSON.parse(history[index]);
+    $('editor-accent').value = draft.accent;
+    applyPreview();
+    record(false);
+    renderControls();
+  }
+
+  function reorder(order) {
+    current().order = order;
+    applyPreview();
+    record();
+    renderControls();
+    highlight(true);
+  }
+
+  const layers = $('editor-layer-list');
+  layers.addEventListener('dragstart', event => {
+    if (!event.target.matches('.editor-grip')) return;
+    dragged = event.target.closest('[data-layer]').dataset.layer;
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', dragged);
+  });
+  function dropTarget(event) {
+    const row = event.target.closest('[data-layer]');
+    if (!dragged || !row || row.dataset.layer === dragged || !localSections().includes(row.dataset.layer)) return null;
+    return row;
+  }
+  function clearDrop() {
+    layers.querySelectorAll('[data-drop]').forEach(row => delete row.dataset.drop);
+  }
+  layers.addEventListener('dragover', event => {
+    clearDrop();
+    const row = dropTarget(event);
+    if (!row) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    const bounds = row.getBoundingClientRect();
+    row.dataset.drop = event.clientY > bounds.top + bounds.height / 2 ? 'after' : 'before';
+  });
+  layers.addEventListener('drop', event => {
+    const row = dropTarget(event);
+    if (!row) return;
+    event.preventDefault();
+    const order = localSections().filter(key => key !== dragged);
+    order.splice(order.indexOf(row.dataset.layer) + (row.dataset.drop === 'after' ? 1 : 0), 0, dragged);
+    selected = dragged;
+    activeField = '';
+    activeBlockField = '';
+    dragged = '';
+    contextActive = true;
+    clearDrop();
+    reorder(order);
+  });
+  layers.addEventListener('dragend', () => {
+    dragged = '';
+    clearDrop();
+  });
+
   function move(offset) {
     const list = localSections();
     const index = list.indexOf(selected);
     if (index < 0 || !list[index + offset]) return;
     list.splice(index, 1);
     list.splice(index + offset, 0, selected);
-    current().order = list;
-    applyPreview();
-    record();
-    renderControls();
-    highlight(true);
+    reorder(list);
   }
 
   function validateDraft() {
@@ -499,6 +729,8 @@
       $('editor-commit').hidden = false;
       assets = [...assets, ...uploads.map(([path]) => path)];
       baseline = structuredClone(draft);
+      history = [JSON.stringify(draft)];
+      historyIndex = 0;
       try { localStorage.removeItem(storageKey); } catch {}
       status.textContent = 'Saved to GitHub. The public website updates after the Cloudflare build finishes.';
     } catch (error) {
@@ -537,8 +769,7 @@
     record();
     renderControls();
   });
-  $('editor-add').addEventListener('click', () => {
-    const type = $('editor-preset').value;
+  function insertPreset(type) {
     const [heading, description, style] = catalog.presets[type];
     const id = 'block-' + crypto.randomUUID();
     const page = current();
@@ -548,24 +779,56 @@
     page.order = order;
     applyPreview();
     record();
+    $('editor-library').close();
     selectGroup(id, '', true);
-  });
+  }
+
+  function buildLibrary() {
+    for (const [type, [label]] of Object.entries(catalog.presets)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'editor-preset';
+      const preview = document.createElement('div');
+      preview.className = 'editor-preset-preview';
+      preview.dataset.kind = type;
+      preview.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < 3; i++) preview.append(document.createElement('span'));
+      button.append(preview, label);
+      button.addEventListener('click', () => insertPreset(type));
+      $('editor-presets').append(button);
+    }
+  }
+
+  $('editor-library-open').addEventListener('click', () => $('editor-library').showModal());
+  $('editor-library-close').addEventListener('click', () => $('editor-library').close());
+  $('editor-open-access').addEventListener('click', () => toggleAccess($('admin-access').hidden));
+  $('editor-close-access').addEventListener('click', () => toggleAccess(false));
+  $('editor-undo').addEventListener('click', () => travel(-1));
+  $('editor-redo').addEventListener('click', () => travel(1));
+  $('editor-inline').addEventListener('click', editInline);
+  $('editor-image-action').addEventListener('click', () => focusSettings('Image'));
+  $('editor-link-action').addEventListener('click', () => focusSettings(activeBlockField === 'button' ? 'Button destination' : 'Link destination'));
+  $('editor-inspect').addEventListener('click', () => focusSettings('Section background'));
+  new ResizeObserver(fitCanvas).observe(frame.parentElement);
   $('editor-restore').addEventListener('click', () => {
     if (!window.confirm('Discard all unpublished website edits in this browser?')) return;
     draft = structuredClone(baseline);
+    history = [];
+    historyIndex = -1;
     for (const path of Object.keys(staged)) if (!assets.includes(path)) delete staged[path];
     $('editor-accent').value = draft.accent;
     applyPreview();
     record();
     renderControls();
   });
-  for (const device of ['mobile', 'desktop']) {
-    $('editor-' + device).addEventListener('click', () => {
-      frame.toggleAttribute('data-mobile', device === 'mobile');
-      $('editor-mobile').setAttribute('aria-pressed', String(device === 'mobile'));
-      $('editor-desktop').setAttribute('aria-pressed', String(device === 'desktop'));
-    });
+  function setDevice(device) {
+    frame.toggleAttribute('data-mobile', device === 'mobile');
+    $('editor-mobile').setAttribute('aria-pressed', String(device === 'mobile'));
+    $('editor-desktop').setAttribute('aria-pressed', String(device === 'desktop'));
+    fitCanvas();
   }
+  for (const device of ['mobile', 'desktop']) $('editor-' + device).addEventListener('click', () => setDevice(device));
+  setDevice(matchMedia('(max-width: 700px)').matches ? 'mobile' : 'desktop');
   document.addEventListener('admin-access-change', updateState);
   document.addEventListener('site-editor-open', async () => {
     if (catalog || loading) return;
@@ -584,7 +847,7 @@
       } catch {}
       $('editor-accent').value = draft.accent || 'orange';
       setOptions($('editor-page'), catalog.routes.map(page => [page.path, page.path === '/' ? 'Home' : page.title]));
-      setOptions($('editor-preset'), Object.entries(catalog.presets).map(([key, [name]]) => [key, name]));
+      buildLibrary();
       loading = false;
       record();
       await openPage('/');
