@@ -117,7 +117,10 @@ module.exports = async function testEditor({browser, serveBuiltFile}) {
     await design.getByRole('button',{name:'Done'}).click();
     assert.equal(await preview.locator('body').evaluate(node => getComputedStyle(node).backgroundColor),'rgb(238, 233, 223)');
     assert.equal(await preview.locator('.hero .btn').first().evaluate(node => getComputedStyle(node).backgroundColor),'rgb(38, 70, 83)');
+    await page.getByRole('button',{name:'Tablet',exact:true}).click();
+    assert.equal(await preview.locator('body').evaluate(() => window.innerWidth),768);
     await page.getByRole('button',{name:'Mobile',exact:true}).click();
+    assert.equal(await preview.locator('body').evaluate(() => window.innerWidth),390);
     assert((await page.locator('#editor-frame').boundingBox()).width <= 390);
     await page.getByLabel('Page',{exact:true}).selectOption('/about/');
     await preview.locator('.editorial-hero').waitFor();
