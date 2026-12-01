@@ -16,6 +16,9 @@
   let history = [];
   let historyIndex = -1;
   let dragged = '';
+  let templateDrag = '';
+  let insertBefore = null;
+  let sectionSelected = false;
   let activeBlockField = '';
   let contextActive = false;
   let inlineEntry = null;
@@ -123,10 +126,37 @@
     return input;
   }
 
-  function assetOptions(value) {
-    return [['', 'Select an image'], ...[...new Set([value, ...Object.keys(staged), ...assets].filter(Boolean))].map(path => [
-      path, path.split('/').at(-1).replace(/\.[^.]+$/, '').replaceAll('-', ' ')
-    ])];
+  async function prepareStudioImage(file) {
+    const image = (await preparePhoto(file)).full;
+    const name = file.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0,45) || 'photo';
+    return {path:'/assets/editor/uploads/' + name + '-' + crypto.randomUUID() + '.webp',image};
+  }
+
+  const media = createStudioMedia({getAssets:() => assets,getStaged:() => staged,prepare:prepareStudioImage});
+
+  function imageControl(container, current, alt, label, apply) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'studio-image-control';
+    button.dataset.editorImageButton = '';
+    if (current) {
+      const img = document.createElement('img');
+      img.src = media.source(current);
+      img.alt = '';
+      img.width = 48;
+      img.height = 35;
+      button.append(img);
+    }
+    const text = document.createElement('span');
+    text.textContent = current ? 'Browse images' : 'Choose an image';
+    button.append(text);
+    button.addEventListener('click',() => media.open({current,alt,label,apply:(path,image,description) => {
+      if (image) staged[path] = image;
+      apply(path,image,description);
+      renderControls();
+      requestAnimationFrame(() => $('editor-settings').querySelector('[data-editor-image-button]')?.focus({preventScroll:true}));
+    }}));
+    container.append(button);
   }
 
   function imageUpload(container, apply) {
@@ -143,12 +173,11 @@
       const page = route;
       const group = selected;
       const field = activeField;
+      const blockField = activeBlockField;
       status.textContent = 'Preparing image…';
       try {
-        const image = (await preparePhoto(file)).full;
-        if (route !== page || selected !== group || activeField !== field) return;
-        const name = file.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 45) || 'photo';
-        const path = '/assets/editor/uploads/' + name + '-' + crypto.randomUUID() + '.webp';
+        const {path,image} = await prepareStudioImage(file);
+        if (route !== page || selected !== group || activeField !== field || activeBlockField !== blockField) return;
         staged[path] = image;
         apply(path, image);
         renderControls();
@@ -369,7 +398,12 @@
     if (block.type === 'image') {
       addInput(container,'Image position','select',block.layout || '',value => edit('layout',value),
         [['','Image right'],['image-first','Image left']]);
-      addInput(container, 'Image', 'select', block.src || '', value => edit('src', value), assetOptions(block.src));
+      imageControl(container,block.src,block.alt,block.heading,(path,image,description) => {
+        block.src = path;
+        block.alt = description;
+        applyPreview();
+        record();
+      });
       imageUpload(container, value => edit('src', value));
       addInput(container, 'Image description', 'textarea', block.alt || '', value => edit('alt', value.slice(0, 300)));
     }
@@ -449,23 +483,23 @@
     }
     if ('href' in values) linkInput(container, 'Link destination', override.href ?? values.href, !globalField, value => edit('href', value));
     if ('src' in values) {
-      addInput(container, 'Image', 'select', override.src ?? values.src, value => {
-        const target = fieldMap();
-        if (value && value !== values.src) {
-          const update = target[key] ||= {};
-          update.src = value;
-          delete update.width;
-          delete update.height;
+      imageControl(container,override.src ?? values.src,override.alt ?? values.alt,'Selected image',(path,image,description) => {
+        const next = fieldMap()[key] ||= {};
+        if (path === values.src) delete next.src;
+        else next.src = path;
+        if (image && next.src) {
+          next.width = image.width;
+          next.height = image.height;
+        } else {
+          delete next.width;
+          delete next.height;
         }
-        else if (target[key]) {
-          delete target[key].src;
-          delete target[key].width;
-          delete target[key].height;
-          if (!Object.keys(target[key]).length) delete target[key];
-        }
+        if (description === values.alt) delete next.alt;
+        else next.alt = description;
+        if (!Object.keys(next).length) delete fieldMap()[key];
         applyPreview();
         record();
-      }, assetOptions(override.src ?? values.src));
+      });
       imageUpload(container, (path, image) => {
         const record = fieldMap()[key] ||= {};
         record.width = image.width;
@@ -550,6 +584,7 @@
       if (activeField) {
         addInput(panel, 'Element', 'select', activeField, value => {
           activeField = value;
+          sectionSelected = false;
           renderControls();
           highlight(true);
         }, fields.map(([key, field]) => [key, describeField(key, field.values)]));
@@ -564,8 +599,25 @@
       animation.addEventListener('click',openMotion);
       panel.append(animation);
     }
+    renderSelectionTrail();
     highlight(false);
     updateState();
+  }
+
+  function renderSelectionTrail() {
+    const section = $('editor-select-section');
+    const element = $('editor-canvas-element');
+    section.textContent = $('editor-selection').textContent;
+    section.hidden = !selected || previewMode;
+    section.disabled = !localSections().includes(selected);
+    const labels = {heading:'Heading',description:'Text',button:'Button',src:'Image'};
+    const values = snapshot.fields[activeField]?.values;
+    element.textContent = sectionSelected ? '' : labels[activeBlockField] || (values?.src ? 'Image' : values?.href ? 'Link' : values?.text ? 'Text' : '');
+    element.hidden = !element.textContent || previewMode;
+    const context = frame.contentDocument;
+    for (const rail of context?.querySelectorAll('[data-studio-insertion]') || []) {
+      rail.toggleAttribute('data-selected-edge',rail.previousElementSibling?.dataset.editorSection === selected);
+    }
   }
 
   function getElement(doc, key, type) {
@@ -575,6 +627,7 @@
   function selectedElement(doc) {
     const block = (current().blocks || []).find(item => item.id === selected);
     const section = getElement(doc, selected, 'section');
+    if (sectionSelected && section) return section;
     if (block) return (activeBlockField && section?.querySelector('[data-block-field="' + activeBlockField + '"]')) || section;
     if (activeField && snapshot.fields[activeField]?.group === selected) return getElement(doc, activeField, 'field');
     return section || doc.querySelector(selected === 'footer' ? 'footer' : 'header');
@@ -588,7 +641,7 @@
     const visible = rect && rect.height > 0 && rect.bottom > 0 && rect.top < frame.clientHeight;
     tools.hidden = !visible;
     if (!visible) return;
-    const values = snapshot.fields[activeField]?.values;
+    const values = sectionSelected ? null : snapshot.fields[activeField]?.values;
     $('editor-inline').hidden = !values?.text?.length && !['heading','description','button'].includes(activeBlockField);
     $('editor-image-action').hidden = !values?.src && activeBlockField !== 'src';
     $('editor-motion-context').hidden = !motionTargets().length;
@@ -704,6 +757,7 @@
     const main = doc?.getElementById('main');
     if (!snapshot || !main) return;
     const page = current();
+    main.querySelectorAll('[data-studio-insertion]').forEach(rail => rail.remove());
     for (const [flag, selector] of [['footer','.editor-page-links'],['header','.editor-page-menu-links']]) {
       const nav = doc.querySelector(selector);
       if (!nav) continue;
@@ -770,6 +824,8 @@
       previous = node;
     }
     syncMotion(doc,page.motion);
+    canvasInsertionPoints(doc,main);
+    renderSelectionTrail();
     highlight(false);
   }
 
@@ -777,6 +833,7 @@
     selected = group;
     activeField = field;
     activeBlockField = blockField;
+    sectionSelected = false;
     contextActive = true;
     renderControls();
     highlight(scroll);
@@ -865,6 +922,7 @@
       selected = snapshot.sections[0] || 'header';
       activeField = '';
       activeBlockField = '';
+      sectionSelected = false;
       contextActive = false;
       $('editor-context').hidden = true;
       $('editor-page').value = route.path;
@@ -988,6 +1046,7 @@
     dragged = event.target.closest('[data-layer]').dataset.layer;
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', dragged);
+    indicateCanvasDrag();
   });
   function dropTarget(event) {
     const row = event.target.closest('[data-layer]');
@@ -1016,11 +1075,13 @@
     activeField = '';
     activeBlockField = '';
     dragged = '';
+    clearCanvasDrag();
     contextActive = true;
     clearDrop();
     reorder(order);
   });
   layers.addEventListener('dragend', () => {
+    clearCanvasDrag();
     dragged = '';
     clearDrop();
   });
@@ -1087,8 +1148,8 @@
 
   function motionTargets() {
     const options = [];
-    if (activeBlockField) options.push([selected + '/' + activeBlockField,'Selected element']);
-    else if (activeField && snapshot.fields[activeField]?.group === selected) options.push([activeField,'Selected element']);
+    if (!sectionSelected && activeBlockField) options.push([selected + '/' + activeBlockField,'Selected element']);
+    else if (!sectionSelected && activeField && snapshot.fields[activeField]?.group === selected) options.push([activeField,'Selected element']);
     if (localSections().includes(selected)) options.push([selected,'Whole section']);
     return options;
   }
@@ -1387,12 +1448,13 @@
     record();
     renderControls();
   });
-  function insertPreset(type) {
+  function insertPreset(type, before = insertBefore) {
     const [heading, description, style] = catalog.presets[type];
     const id = 'block-' + crypto.randomUUID();
     const page = current();
     const order = localSections();
-    order.splice(order.includes(selected) ? order.indexOf(selected) + 1 : order.length, 0, id);
+    const position = before && order.includes(before) ? order.indexOf(before) : order.length;
+    order.splice(position,0,id);
     const block = {id,type,heading,description,style};
     if (type === 'action') Object.assign(block,{href:'/quotation/',button:'Request a Quote'});
     if (type === 'features') block.items = [
@@ -1405,7 +1467,7 @@
     page.order = order;
     applyPreview();
     record();
-    $('editor-library').close();
+    if ($('editor-library').open) $('editor-library').close();
     selectGroup(id, '', true);
   }
 
@@ -1414,6 +1476,7 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'editor-preset';
+      button.draggable = true;
       const preview = document.createElement('div');
       preview.className = 'editor-preset-preview';
       preview.dataset.kind = type;
@@ -1421,18 +1484,144 @@
       for (let i = 0; i < 3; i++) preview.append(document.createElement('span'));
       button.append(preview, label);
       button.addEventListener('click', () => insertPreset(type));
+      button.addEventListener('dragstart',event => {
+        templateDrag = type;
+        event.dataTransfer.effectAllowed = 'copy';
+        event.dataTransfer.setData('application/x-unity-section',type);
+        indicateCanvasDrag();
+      });
+      button.addEventListener('dragend',clearCanvasDrag);
       $('editor-presets').append(button);
     }
   }
 
-  $('editor-library-open').addEventListener('click', () => $('editor-library').showModal());
+  function canvasInsertionPoints(doc, main) {
+    const sections = [...main.querySelectorAll(':scope > [data-editor-section]')];
+    function add(before) {
+      const rail = doc.createElement('div');
+      rail.className = 'studio-insertion';
+      rail.dataset.studioInsertion = before?.dataset.editorSection || '';
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.textContent = '+ Add section';
+      button.setAttribute('aria-label',before ? 'Add section before ' + sectionName(rail.dataset.studioInsertion) : 'Add section at end of page');
+      button.addEventListener('click',event => {
+        event.preventDefault();
+        event.stopPropagation();
+        openLibrary(rail.dataset.studioInsertion || null);
+      });
+      rail.append(button);
+      main.insertBefore(rail,before);
+    }
+    for (const section of sections) if (section.getClientRects().length) add(section);
+    add(null);
+  }
+
+  function sectionName(key) {
+    return snapshot.groups[key]?.label || current().blocks?.find(block => block.id === key)?.heading || 'this section';
+  }
+
+  function openLibrary(before) {
+    const dialog = $('editor-library');
+    if (dialog.open) dialog.close();
+    insertBefore = before;
+    const docked = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches;
+    $('editor-library-location').textContent = (before ? 'Insert before ' + sectionName(before) + '.' : 'Insert at the end of the page.')
+      + (docked ? ' Choose a layout or drag it onto the canvas.' : ' Choose a layout.');
+    dialog.toggleAttribute('data-docked',docked);
+    if (docked) dialog.show();
+    else dialog.showModal();
+  }
+
+  function indicateCanvasDrag() {
+    $('editor-drop-surface').hidden = false;
+    frame.contentDocument.body.toggleAttribute('data-studio-drag',true);
+  }
+
+  function getCanvasDrop(event) {
+    if ((!templateDrag && !dragged) || previewMode) return null;
+    const bounds = frame.getBoundingClientRect();
+    const x = (event.clientX - bounds.left)/canvasScale;
+    const y = (event.clientY - bounds.top)/canvasScale;
+    const doc = frame.contentDocument;
+    const target = doc.elementFromPoint(x,y)?.closest('[data-studio-insertion],[data-editor-section]');
+    if (!target) return null;
+    if (target.hasAttribute('data-studio-insertion')) return target;
+    const rect = target.getBoundingClientRect();
+    const sibling = y < rect.top + rect.height/2 ? target.previousElementSibling : target.nextElementSibling;
+    if (sibling?.hasAttribute('data-studio-insertion')) return sibling;
+    return null;
+  }
+
+  function clearCanvasDrag() {
+    templateDrag = '';
+    $('editor-drop-surface').hidden = true;
+    const doc = frame.contentDocument;
+    doc?.body?.removeAttribute('data-studio-drag');
+    doc?.querySelectorAll('[data-drop-edge]').forEach(node => node.removeAttribute('data-drop-edge'));
+  }
+
+  function canvasDragOver(event) {
+    const bounds = frame.getBoundingClientRect();
+    if (event.clientY - bounds.top < 25) frame.contentDocument.scrollingElement.scrollTop -= 18;
+    if (bounds.bottom - event.clientY < 25) frame.contentDocument.scrollingElement.scrollTop += 18;
+    const rail = getCanvasDrop(event);
+    frame.contentDocument.querySelectorAll('[data-drop-edge]').forEach(node => {
+      if (node !== rail) node.removeAttribute('data-drop-edge');
+    });
+    if (!rail) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = templateDrag ? 'copy' : 'move';
+    rail.toggleAttribute('data-drop-edge',true);
+  }
+
+  function canvasDrop(event) {
+    const rail = getCanvasDrop(event);
+    if (!rail) return;
+    event.preventDefault();
+    const before = rail.dataset.studioInsertion;
+    const type = templateDrag;
+    clearCanvasDrag();
+    if (type) insertPreset(type,before);
+    else if (dragged !== before) {
+      const order = localSections().filter(key => key !== dragged);
+      order.splice(before ? order.indexOf(before) : order.length,0,dragged);
+      selected = dragged;
+      activeField = '';
+      activeBlockField = '';
+      sectionSelected = true;
+      contextActive = true;
+      dragged = '';
+      clearDrop();
+      reorder(order);
+    }
+  }
+
+  $('editor-drop-surface').addEventListener('dragover',canvasDragOver);
+  $('editor-drop-surface').addEventListener('drop',canvasDrop);
+
+  $('editor-library-open').addEventListener('click', () => {
+    const order = localSections();
+    const index = order.indexOf(selected);
+    openLibrary(index >= 0 ? order[index+1] || null : null);
+  });
   $('editor-library-close').addEventListener('click', () => $('editor-library').close());
+  $('editor-library').addEventListener('keydown',event => {
+    if (event.key === 'Escape' && $('editor-library').hasAttribute('data-docked')) $('editor-library').close();
+  });
+  $('editor-select-section').addEventListener('click',() => {
+    sectionSelected = true;
+    activeBlockField = '';
+    contextActive = true;
+    renderControls();
+    highlight(true);
+  });
   $('editor-open-access').addEventListener('click', () => toggleAccess($('admin-access').hidden));
   $('editor-close-access').addEventListener('click', () => toggleAccess(false));
   $('editor-undo').addEventListener('click', () => travel(-1));
   $('editor-redo').addEventListener('click', () => travel(1));
   $('editor-inline').addEventListener('click', editInline);
-  $('editor-image-action').addEventListener('click', () => focusSettings('Image'));
+  $('editor-image-action').addEventListener('click', () => $('editor-settings').querySelector('[data-editor-image-button]')?.click());
   $('editor-link-action').addEventListener('click', () => focusSettings(activeBlockField === 'button' ? 'Button destination' : 'Link destination'));
   $('editor-inspect').addEventListener('click', () => focusSettings('Section background'));
   new ResizeObserver(fitCanvas).observe(frame.parentElement);
