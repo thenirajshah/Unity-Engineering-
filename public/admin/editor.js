@@ -66,7 +66,7 @@
   function updateState() {
     publishButton.disabled = !draft || !changed() || !editorAccess.connected() || busy || loading;
     $('editor-restore').disabled = !draft || !changed() || busy || loading;
-    for (const id of ['editor-new-page','editor-page-settings','editor-design-open','editor-preview-mode']) {
+    for (const id of ['editor-new-page','editor-page-settings','editor-design-open','editor-preview-mode','editor-import-draft']) {
       $(id).disabled = !route || busy || loading;
     }
     $('editor-undo').disabled = busy || loading || historyIndex < 1;
@@ -1625,6 +1625,57 @@
   $('editor-link-action').addEventListener('click', () => focusSettings(activeBlockField === 'button' ? 'Button destination' : 'Link destination'));
   $('editor-inspect').addEventListener('click', () => focusSettings('Section background'));
   new ResizeObserver(fitCanvas).observe(frame.parentElement);
+  const draftFile = $('editor-draft-file');
+  $('editor-import-draft').addEventListener('click',() => {
+    if (!route || busy || loading) return;
+    draftFile.click();
+  });
+  draftFile.addEventListener('change',async () => {
+    const file = draftFile.files[0];
+    draftFile.value = '';
+    if (!file || !route || busy || loading) return;
+    if (file.size > 15 * 1024 * 1024) {
+      status.textContent = 'The draft backup is too large to import.';
+      return;
+    }
+    try {
+      const imported = JSON.parse(await file.text());
+      if (JSON.stringify(imported.baseline) !== JSON.stringify(baseline)) {
+        throw new Error('This draft was saved against a different published version.');
+      }
+      const data = imported.draft;
+      const isObject = value => value && typeof value === 'object' && !Array.isArray(value);
+      if (!isObject(data) || !isObject(data.pages) || !isObject(data.global) ||
+          Object.values(data.pages).some(page => !isObject(page)) ||
+          Object.values(data.newPages || {}).some(page => !isObject(page) || typeof page.title !== 'string')) {
+        throw new Error('This file is not a valid Site Studio draft.');
+      }
+      const images = Object.entries(imported.staged || {});
+      for (const [path,image] of images) {
+        if (!/^\/assets\/editor\/uploads\/[a-z0-9-]+\.webp$/.test(path) ||
+            !/^data:image\/webp;base64,[a-zA-Z0-9+/=]+$/.test(image?.data || '') ||
+            ![image.width,image.height].every(size => Number.isInteger(size) && size > 0 && size <= 1440)) {
+          throw new Error('The backup contains an invalid staged image.');
+        }
+      }
+      if (changed() && !window.confirm('Replace the open draft with this backup? You can undo the import.')) return;
+      const previous = draft;
+      const previousImages = staged;
+      draft = data;
+      staged = {...staged,...Object.fromEntries(images)};
+      try {
+        refreshAfterHistory();
+      } catch (error) {
+        draft = previous;
+        staged = previousImages;
+        refreshAfterHistory();
+        throw error;
+      }
+      status.textContent = 'Draft imported. Review the changes before publishing.';
+    } catch (error) {
+      status.textContent = 'Could not import the draft. ' + error.message;
+    }
+  });
   $('editor-restore').addEventListener('click', () => {
     if (!window.confirm('Discard all unpublished website edits in this browser?')) return;
     draft = structuredClone(baseline);

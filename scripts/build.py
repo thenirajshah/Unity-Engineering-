@@ -8,10 +8,17 @@ import os
 import re
 import shutil
 from site_editor import SiteEditor
+from deployment import apply_deployment
 
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
 DIST = Path('dist')
+deployment_mode = os.environ.get('UNITY_DEPLOYMENT_MODE')
+if not deployment_mode:
+    branch = os.environ.get('CF_PAGES_BRANCH') if os.environ.get('CF_PAGES') == '1' else None
+    deployment_mode = {'main': 'public', 'studio': 'studio'}.get(branch, 'combined')
+if deployment_mode not in {'combined', 'public', 'studio'}:
+    raise ValueError('Unknown Unity deployment mode')
 ASSET_VERSION = {
     suffix: sha256(Path(f'public/assets/site.{suffix}').read_bytes()).hexdigest()[:10]
     for suffix in ('css', 'js')
@@ -558,4 +565,5 @@ if SITE:
     (DIST/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{e(SITE+path)}</loc></url>' for path in paths if path != '/admin/' and editor_config.get('pages', {}).get(path, {}).get('seo', {}).get('noindex') is not True)+'</urlset>')
 else:
     (DIST/'robots.txt').write_text('User-agent: *\nDisallow: /\n')
-print(f'Built {len(paths)} routes plus custom 404 ({len(PRODUCTS)} equipment, {len(CATEGORIES)} categories)')
+apply_deployment(DIST, deployment_mode)
+print(f'Built {deployment_mode} deployment ({len(paths)} source routes, {len(PRODUCTS)} equipment, {len(CATEGORIES)} categories)')

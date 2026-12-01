@@ -1,7 +1,7 @@
 'use strict';
 
 const repository = 'thenirajshah/Unity-Engineering-';
-const production = 'https://unity-engineering.pages.dev';
+const production = document.body.dataset.studioOrigin || 'https://unity-engineering.pages.dev';
 const apiRoot = 'https://api.github.com/repos/' + repository;
 const $ = id => document.getElementById(id);
 const accessForm = $('access-form');
@@ -101,7 +101,7 @@ if (location.origin === production) {
   $('connect').disabled = false;
 } else {
   tokenInput.disabled = true;
-  $('access-status').textContent = 'Publishing is available from the live website at unity-engineering.pages.dev/admin/.';
+  $('access-status').textContent = 'Publishing is available from the live admin workspace at studio.unity-engineering.pages.dev/admin/.';
 }
 
 accessForm.addEventListener('submit', async event => {

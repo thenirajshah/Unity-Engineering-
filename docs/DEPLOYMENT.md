@@ -85,3 +85,11 @@ Select a canvas image, then choose **Change image**, or open the same **Image li
 The homepage adapts the MIT-licensed [Parallax Hero](https://github.com/jaydickinson/free-gsap-effects/tree/12b7c0c144276322f240464181255b448752e56b/parallax-hero) and [Image Clip Reveal](https://github.com/jaydickinson/free-gsap-effects/tree/12b7c0c144276322f240464181255b448752e56b/image-clip-reveal) source from GSAP Vault. The attribution and original MIT notice are in the published assets. The site uses Unity Engineering's existing equipment photos and copy.
 
 The public homepage loads GSAP and ScrollTrigger 3.15.1 from pinned local copies of the official npm distribution. The vendor files retain their original notices and are subject to the [GSAP Standard License](https://gsap.com/community/standard-license/). The Site Studio visual animation builder continues to use its existing Web Animations implementation. Motion is fully optional on the public homepage, and native scrolling and reduced-motion preferences are preserved.
+
+### Public website and Studio addresses
+
+The public site builds from `main` at [unity-engineering.pages.dev](https://unity-engineering.pages.dev/). Cloudflare builds the editor from the `studio` branch at [the Studio address](https://studio.unity-engineering.pages.dev/admin/#website-editor). The media admin is at the same address without the editor fragment. The public build has an admin move page and the Studio build has the preview data and assets needed for editing. The Studio root redirects to its admin panel.
+
+The `Sync Studio deployment branch` workflow fast-forwards `studio` to the latest `main` after a push. Cloudflare's preview branch controls must include `studio`. The workflow can also be dispatched manually to resync it. Both builds use the same repository and verified publishing flow. Token entry and publication are enabled on the dedicated Studio origin. Use the existing repository-scoped GitHub token there.
+
+If you have an unpublished draft on the previous origin, open the public site's old `/admin/` route in the same browser, download its draft backup, then use **Import draft backup** in Site Studio. Drafts saved against a different published version require recovering against that version before resubmitting.

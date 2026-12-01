@@ -71,6 +71,15 @@ module.exports = async function testEditor({browser, serveBuiltFile}) {
     assert.match(await preview.locator('.hero h1').innerText(), /Process Equipment/);
     assert(await preview.locator('#navigation').isVisible());
     assert(await page.getByRole('button',{name:'Discard draft'}).isDisabled());
+    const draftFile = page.locator('#editor-draft-file');
+    await draftFile.setInputFiles({
+      name:'draft-backup.json', mimeType:'application/json',
+      buffer:Buffer.from(JSON.stringify({baseline:published,draft:{...published,accent:'forest'},staged:{}}))
+    });
+    await page.getByText('Draft imported.',{exact:false}).waitFor();
+    assert.equal(await preview.locator('body').getAttribute('data-editor-accent'),'forest');
+    await page.getByRole('button',{name:'Undo',exact:true}).click();
+    assert.equal(await preview.locator('body').getAttribute('data-editor-accent'),'orange');
     await preview.locator('.hero h1').dblclick({position:{x:8,y:8},force:true});
     const inline = preview.getByRole('textbox',{name:'Edit selected text'});
     await inline.fill('Fabricated in Ankleshwar');
