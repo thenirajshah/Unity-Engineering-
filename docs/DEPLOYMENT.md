@@ -27,7 +27,7 @@ git push origin --tags
 
 ## Image admin
 
-Open [the production image admin](https://unity-engineering.pages.dev/admin/) in a current browser. Sign in to GitHub and create a fine-grained personal access token for the **Unity-Engineering-** repository only. Select **Repository permissions → Contents → Read and write** and choose an expiration. Paste the token into the production admin only. The application keeps the token in page memory and sends it directly to GitHub. Disconnect or reload to clear it.
+Open [the production image admin](https://studio.unity-engineering.pages.dev/admin/) in a current browser. Sign in to GitHub and create a fine-grained personal access token for the **Unity-Engineering-** repository only. Select **Repository permissions → Contents → Read and write** and choose an expiration. Paste the token into the production admin only. The application keeps the token in page memory and sends it directly to GitHub. Disconnect or reload to clear it.
 
 Choose a product and select **Replace product photo** or **Add photo to gallery**. Upload a JPEG, PNG or WebP up to 15 MB, review the preview, confirm you can publish it and select **Publish image**. The browser optimizes the photo to WebP and creates a smaller version for wide images. Use the optional caption for gallery uploads. The admin saves image files and the catalogue or gallery metadata in a single GitHub commit. Cloudflare Pages publishes subsequent changes from `main`. The commit link is available immediately. The public gallery and catalogue update after the Cloudflare build completes.
 
@@ -37,7 +37,7 @@ The production domain is required for publishing. GitHub enforces repository and
 
 ## Website editor
 
-Open [Website Editor](https://unity-engineering.pages.dev/admin/#website-editor). Pick a page, then click an element in the preview or select it in the sidebar. Existing public pages have editable text, links and image fields. Header and footer edits apply across the site. The editor supports light and graphite sections, an optional site accent, section reordering and text, image and call-to-action templates. Required sections such as the primary heading and enquiry form remain visible. Use **Product photos & gallery** for catalogue-wide equipment photo changes and gallery uploads.
+Open [Website Editor](https://studio.unity-engineering.pages.dev/admin/#website-editor). Pick a page, then click an element in the preview or select it in the sidebar. Existing public pages have editable text, links and image fields. Header and footer edits apply across the site. The editor supports light and graphite sections, an optional site accent, section reordering and text, image and call-to-action templates. Required sections such as the primary heading and enquiry form remain visible. Use **Product photos & gallery** for catalogue-wide equipment photo changes and gallery uploads.
 
 Drafts stay in the browser. Image uploads are converted to WebP and included in the same commit as the website edits. Connect GitHub through the existing admin access form and select **Publish website**. The public site updates after Cloudflare finishes its build. If another editor has already saved changes, reload after the build to open the latest design.
 
@@ -85,3 +85,11 @@ Select a canvas image, then choose **Change image**, or open the same **Image li
 The homepage adapts the MIT-licensed [Parallax Hero](https://github.com/jaydickinson/free-gsap-effects/tree/12b7c0c144276322f240464181255b448752e56b/parallax-hero) and [Image Clip Reveal](https://github.com/jaydickinson/free-gsap-effects/tree/12b7c0c144276322f240464181255b448752e56b/image-clip-reveal) source from GSAP Vault. The attribution and original MIT notice are in the published assets. The site uses Unity Engineering's existing equipment photos and copy.
 
 The public homepage loads GSAP and ScrollTrigger 3.15.1 from pinned local copies of the official npm distribution. The vendor files retain their original notices and are subject to the [GSAP Standard License](https://gsap.com/community/standard-license/). The Site Studio visual animation builder continues to use its existing Web Animations implementation. Motion is fully optional on the public homepage, and native scrolling and reduced-motion preferences are preserved.
+
+### Public website and Studio addresses
+
+The public site builds from `main` at [unity-engineering.pages.dev](https://unity-engineering.pages.dev/). Cloudflare builds the editor from the `studio` branch at [the Studio address](https://studio.unity-engineering.pages.dev/admin/#website-editor). The media admin is at the same address without the editor fragment. The public build has an admin move page and the Studio build has the preview data and assets needed for editing. The Studio root redirects to its admin panel.
+
+The `Sync Studio deployment branch` workflow fast-forwards `studio` to the latest `main` after a push. Cloudflare's preview branch controls must include `studio`. The workflow can also be dispatched manually to resync it. Both builds use the same repository and verified publishing flow. Token entry and publication are enabled on the dedicated Studio origin. Use the existing repository-scoped GitHub token there.
+
+If you have an unpublished draft on the previous origin, open the public site's old `/admin/` route in the same browser, download its draft backup, then use **Import draft backup** in Site Studio. Drafts saved against a different published version require recovering against that version before resubmitting.
