@@ -86,6 +86,7 @@ module.exports = async function testLookbook({ browser, page, origin, serveBuilt
     await page.locator('.lineup-index a').nth(index).click();
     await expectEquipment(page, index);
     await page.locator('.lineup-detail:visible').getByRole('link', { name: 'Request quotation' }).click();
+    await page.waitForFunction(slug => document.querySelector('#equipment-name')?.value === slug, p.slug);
     assert.equal(await page.locator('#equipment-name').inputValue(), p.slug);
     assert.equal(await page.locator('#equipment-category').inputValue(), String(p.cat));
     await page.goto(origin + path);
