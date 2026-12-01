@@ -8,3 +8,17 @@ html { scroll-behavior: auto; }
 body[data-studio-preview] [data-editor-field] { cursor: inherit; }
 body[data-studio-preview] :is([data-editor-field],[data-editor-section]):hover,
 body[data-studio-preview] [data-editor-focus] { outline: none; }
+
+.studio-insertion { height: 0; position: relative; z-index: 2; }
+.studio-insertion button {
+  position: absolute; top: 0; left: 50%; transform: translate(-50%,-50%);
+  font: 650 .78rem/1 var(--body); border: 1px solid #b04814; background: #fff3e9;
+  color: #4a230e; border-radius: 2px; min-height: 29px; padding: .35rem .55rem;
+  white-space: nowrap; opacity: 0;
+}
+.studio-insertion button:is(:hover,:focus-visible), .studio-insertion[data-selected-edge] button,
+body[data-studio-drag] .studio-insertion button { opacity: 1; }
+.studio-insertion[data-drop-edge]::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -2px; border-top: 4px solid #ff681e;
+}
+body[data-studio-preview] .studio-insertion { display: none; }

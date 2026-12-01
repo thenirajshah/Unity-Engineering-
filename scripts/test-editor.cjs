@@ -83,7 +83,17 @@ module.exports = async function testEditor({browser, serveBuiltFile}) {
     await preview.locator('.hero-image img').click({force:true});
     const chooseImage = page.getByRole('button',{name:'Change image',exact:true});
     await chooseImage.click();
-    assert(await form.getByLabel('Image',{exact:true}).evaluate(node => node === document.activeElement));
+    const media = page.getByRole('dialog',{name:'Image library'});
+    await media.getByRole('searchbox',{name:'Search images'}).fill('welding');
+    assert(await media.getByRole('button',{name:'welding',exact:true}).isVisible());
+    await media.getByRole('button',{name:'welding',exact:true}).click();
+    await media.getByLabel('Image description').fill('Welding in the workshop');
+    await media.getByRole('button',{name:'Use image'}).click();
+    assert.match(await preview.locator('.hero-image img').getAttribute('src'),/fabrication\/welding\.webp$/);
+    assert.equal(await preview.locator('.hero-image img').getAttribute('alt'),'Welding in the workshop');
+    await page.getByRole('button',{name:'Undo',exact:true}).click();
+    assert(!/fabrication\/welding/.test(await preview.locator('.hero-image img').getAttribute('src')));
+    await preview.locator('.hero-image img').click({force:true});
 
     await form.getByRole('button',{name:'Animation',exact:true}).click();
     const motion = page.getByRole('dialog',{name:'Animation',exact:true});
@@ -117,18 +127,44 @@ module.exports = async function testEditor({browser, serveBuiltFile}) {
     await intro.click();
     await page.getByRole('button',{name:'Hide section'}).click();
     assert(await preview.locator('[data-editor-section="' + hidden + '"]').isHidden());
-    await page.getByRole('button',{name:'Add section',exact:true}).click();
-    await page.getByRole('dialog',{name:'Add a section'}).getByRole('button',{name:'Image and text'}).click();
+    await preview.getByRole('button',{name:'Add section before Find equipment for your process.'}).click({force:true});
+    const templates = page.getByRole('dialog',{name:'Add a section'});
+    assert.match(await templates.locator('#editor-library-location').innerText(),/Insert before Find equipment/);
+    await templates.getByRole('button',{name:'Image and text'}).click();
     await form.getByLabel('Heading').fill('Inside the workshop');
-    await form.getByLabel('Upload an image').setInputFiles({
+    await form.getByRole('button',{name:'Choose an image'}).click();
+    await media.getByLabel('Upload a photo').setInputFiles({
       name:'workshop.webp',mimeType:'image/webp',buffer:readFileSync('public/assets/fabrication/welding.webp')
     });
+    await media.getByText('Ready to use.',{exact:false}).waitFor();
+    await media.getByLabel('Image description').fill('Workshop welding');
+    await media.getByRole('button',{name:'Use image'}).click();
     await preview.locator('.editor-block img').waitFor();
     assert.match(await preview.locator('.editor-block img').getAttribute('src'), /^data:image\/webp/);
     const inserted = layers.locator('[data-layer^="block-"]');
     const drop = layers.locator('[data-layer="' + hidden + '"]');
     await inserted.locator('.editor-grip').dragTo(drop, {targetPosition:{x:20,y:3}});
     assert.equal(await preview.locator('#main > [data-editor-section]').nth(2).locator('h2').innerText(),'Inside the workshop');
+    await page.getByRole('button',{name:'Add section',exact:true}).click();
+    const card = page.getByRole('dialog',{name:'Add a section'}).getByRole('button',{name:'Text section',exact:true});
+    const target = preview.locator('[data-editor-section="equipment-band-1"]');
+    await target.scrollIntoViewIfNeeded();
+    const destination = await target.boundingBox();
+    const paper = await page.locator('.editor-paper').boundingBox();
+    const x = destination.x + 160;
+    const y = Math.max(paper.y + 30,destination.y + 30);
+    const source = await card.boundingBox();
+    await page.mouse.move(source.x + source.width/2,source.y + source.height/2);
+    await page.mouse.down();
+    await page.mouse.move(x,y,{steps:20});
+    await page.mouse.move(x+1,y+1,{steps:2});
+    await page.mouse.up();
+    assert.equal(await preview.locator('[data-editor-section]').evaluateAll((nodes) => {
+      const at = nodes.findIndex(node => node.dataset.editorSection === 'equipment-band-1');
+      return nodes[at-1].querySelector('h2')?.textContent;
+    }),'Text section');
+    await page.getByRole('button',{name:'Undo',exact:true}).click();
+    assert.equal(await preview.getByRole('heading',{name:'Text section',exact:true}).count(),0);
     await page.getByLabel('Site accent').selectOption('blue');
     await page.getByRole('button',{name:'Site design'}).click();
     const design = page.getByRole('dialog',{name:'Site design'});
@@ -239,7 +275,7 @@ module.exports = async function testEditor({browser, serveBuiltFile}) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     assert(await page.getByLabel('Section',{exact:true}).isVisible());
     assert.deepEqual(errors,[]);
-    console.log('Website editor passed in-canvas text, custom animation code and hover, contextual controls, undo and redo, section presets, draggable layers, image staging, responsive preview, draft restore, custom palettes, section styles, FAQs, SEO, new pages and safe publishing with mocked GitHub.');
+    console.log('Website editor passed in-canvas text, canvas insertion, template drag, visual media and undo, custom animation code and hover, contextual controls, undo and redo, section presets, draggable layers, image staging, responsive preview, draft restore, custom palettes, section styles, FAQs, SEO, new pages and safe publishing with mocked GitHub.');
   } finally {
     await context.close();
   }

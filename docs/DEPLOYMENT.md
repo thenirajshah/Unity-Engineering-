@@ -71,3 +71,11 @@ For **Custom keyframe code**, paste a CSS `@keyframes` block or an array of Web 
 ```
 
 Supported properties include transform, translate, scale, rotate, transform-origin, opacity, colour, border radius, clip paths, filters and shadows. Use up to 20 keyframes. The editor validates the input and stores only animation data. Selectors, imports, URLs and executable scripts are excluded. Reduced-motion preferences disable programmed playback. Hover and keyboard focus are reversible, and normal links and buttons retain their actions.
+
+### Visual placement and images
+
+Select a section or element in the canvas. The canvas header shows the current selection, and the section name brings the outline back to the whole section.
+
+Use a canvas **Add section** marker to choose the exact position for a template. On desktop the section library stays beside the canvas. Drag a template onto a highlighted boundary, or drag an existing Layers handle onto the canvas to move it. Choose a template by clicking it to insert at the named location. On mobile, tap a marker or use the Layers controls.
+
+Select a canvas image, then choose **Change image**, or open the same **Image library** from the Inspector. Search or filter the thumbnails, preview a selection and edit its image description before choosing **Use image**. Uploads in this dialog are converted to WebP and remain in the browser draft until published. Cancel discards unconfirmed uploads. Undo reverts the chosen image and description together. Use **Product photos & gallery** when the same equipment photo should be updated across public pages.
