@@ -79,3 +79,9 @@ Select a section or element in the canvas. The canvas header shows the current s
 Use a canvas **Add section** marker to choose the exact position for a template. On desktop the section library stays beside the canvas. Drag a template onto a highlighted boundary, or drag an existing Layers handle onto the canvas to move it. Choose a template by clicking it to insert at the named location. On mobile, tap a marker or use the Layers controls.
 
 Select a canvas image, then choose **Change image**, or open the same **Image library** from the Inspector. Search or filter the thumbnails, preview a selection and edit its image description before choosing **Use image**. Uploads in this dialog are converted to WebP and remain in the browser draft until published. Cancel discards unconfirmed uploads. Undo reverts the chosen image and description together. Use **Product photos & gallery** when the same equipment photo should be updated across public pages.
+
+### GSAP Vault homepage
+
+The homepage adapts the MIT-licensed [Parallax Hero](https://github.com/jaydickinson/free-gsap-effects/tree/12b7c0c144276322f240464181255b448752e56b/parallax-hero) and [Image Clip Reveal](https://github.com/jaydickinson/free-gsap-effects/tree/12b7c0c144276322f240464181255b448752e56b/image-clip-reveal) source from GSAP Vault. The attribution and original MIT notice are in the published assets. The site uses Unity Engineering's existing equipment photos and copy.
+
+The public homepage loads GSAP and ScrollTrigger 3.15.1 from pinned local copies of the official npm distribution. The vendor files retain their original notices and are subject to the [GSAP Standard License](https://gsap.com/community/standard-license/). The Site Studio visual animation builder continues to use its existing Web Animations implementation. Motion is fully optional on the public homepage, and native scrolling and reduced-motion preferences are preserved.
