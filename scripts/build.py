@@ -16,6 +16,7 @@ ASSET_VERSION = {
     suffix: sha256(Path(f'public/assets/site.{suffix}').read_bytes()).hexdigest()[:10]
     for suffix in ('css', 'js')
 }
+VAULT_VERSION = sha256(Path('public/assets/vault-home.js').read_bytes()).hexdigest()[:10]
 PRODUCTS = json.loads(Path('src/products.json').read_text())
 CATEGORIES = json.loads(Path('src/categories.json').read_text())
 PAGES = json.loads(Path('src/pages.json').read_text())
@@ -190,6 +191,12 @@ def page(path, title, summary, content, trail=(), structured=None, *, editor_tem
     bread = ''
     if path not in ('/', '/404.html'):
         bread = f'<nav class="shell breadcrumb" aria-label="Breadcrumb">{links([("/", "Home"), *((href,e(name)) for href,name in trail)], "")}<span aria-current="page">{e(title)}</span></nav>'
+    vault = ''
+    if path == '/':
+        vendor = '/assets/vendor/gsap-3.15.1'
+        vault = (f'<script defer src="{vendor}/gsap.min.js"></script>'
+                 f'<script defer src="{vendor}/ScrollTrigger.min.js"></script>'
+                 f'<script defer src="/assets/vault-home.js?v={VAULT_VERSION}"></script>')
     motion = ''
     if editor_config.get('pages', {}).get(path, {}).get('motion'):
         motion = f'<script src="/assets/studio-motion.js?v={MOTION_VERSION}" defer></script>'
@@ -199,7 +206,7 @@ def page(path, title, summary, content, trail=(), structured=None, *, editor_tem
 <meta property="og:site_name" content="Unity Engineering"><meta property="og:locale" content="en_IN">
 <meta property="og:image" content="{e(social)}"><meta name="twitter:card" content="summary_large_image">{canonical}
 <link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/site.css?v={ASSET_VERSION['css']}">
-{STUDIO_STYLESHEET}{motion}
+{STUDIO_STYLESHEET}{motion}{vault}
 <script type="application/ld+json">{json.dumps(schema, ensure_ascii=False).replace('<',chr(92)+'u003c')}</script><script src="/assets/site.js?v={ASSET_VERSION['js']}" defer></script>
 </head><body class="{page_type}">{header(path)}<main id="main" tabindex="-1">{bread}{content}</main>{footer()}</body></html>'''
     if editor_template:
@@ -289,14 +296,15 @@ def process_sequence(stages):
 
 def build_home():
     hero_photo = pic(HERO_PRODUCT, eager=True, sizes='(max-width: 700px) 92vw, (max-width: 1700px) 43vw, 700px')
-    hero = f'''<section class="hero">
+    hero = f'''<section class="hero" data-vault-parallax>
 <div class="shell hero-layout"><div class="hero-copy">
+<p class="hero-location">Ankleshwar GIDC, Gujarat</p>
 <h1>Pharmaceutical &amp; Chemical <em>Process Equipment</em></h1>
 <p class="lede">Unity Engineering fabricates reactors, heat exchangers, vessels and other process equipment in Ankleshwar, Gujarat.</p>
 <div class="actions">{button('/products/', 'Explore Equipment')}{button('/quotation/', 'Request a Quote', 'outline')}</div></div>
-<figure class="hero-art"><div class="hero-image">{hero_photo}</div><figcaption><a href="{url(HERO_PRODUCT)}">{e(HERO_PRODUCT['title'])} <span class="arrow-up" aria-hidden="true"></span></a></figcaption></figure>
+<figure class="hero-art" data-vault-depth="1.35"><div class="hero-image">{hero_photo}</div><figcaption><a href="{url(HERO_PRODUCT)}">{e(HERO_PRODUCT['title'])} <span class="arrow-up" aria-hidden="true"></span></a></figcaption></figure>
 </div></section>
-<div class="hero-facts"><div class="shell statbar"><div><b>2006</b><span>Established</span></div><div><b>{len(PRODUCTS)}</b><span>Equipment entries</span></div><div class="stat-location"><span>Fabrication location</span>ANKLESHWAR GIDC, GUJARAT</div></div></div>'''
+<div class="hero-facts"><div class="shell statbar"><div><b>2006</b><span>Established</span></div><div><b>{len(PRODUCTS)}</b><span>Equipment entries</span></div><div class="stat-location"><a href="/equipment-lookbook/">Equipment lookbook <span class="arrow-up" aria-hidden="true"></span></a></div></div></div>'''
     about = f'''<div class="shell home-intro" data-reveal><div><p class="kicker">Unity Engineering</p><h2>Built around your process.</h2></div><div><p class="lede">We fabricate equipment for reaction, heat transfer, separation and batch processing. Operating conditions, materials and plant interfaces guide the configuration from the first enquiry.</p>{button('/about/', 'About Unity Engineering', 'outline')}</div></div>'''
     body = hero + '<section class="light intro-band">'+about+'</section>'
     body += section('Equipment catalogue','Find equipment for your process.',category_cards(), 'light equipment-band', button('/products/','View all equipment','outline'))
@@ -309,11 +317,11 @@ def build_home():
         ('Set acceptance criteria','Define inspection, testing and handover requirements before fabrication.'),
     ]
     process = f'''<div class="story process-story">
-<figure data-reveal><img src="/assets/fabrication/welding.webp" alt="Concept visualisation of metal components being welded" width="392" height="392" loading="lazy"><figcaption>Weld preparation and assembly</figcaption></figure>
+<figure data-vault-reveal="right"><img src="/assets/fabrication/welding.webp" alt="Concept visualisation of metal components being welded" width="392" height="392" loading="lazy"><figcaption>Weld preparation and assembly</figcaption></figure>
 <div>{process_sequence(stages)}{button('/engineering/','Explore engineering capabilities','outline')}</div></div>'''
     body += section('Manufacturing','From design basis to dispatch.',process,'light process-band',button('/manufacturing/','See fabrication workflow','outline'))
     proof = f'''<div class="story proof-story"><div><p class="kicker">Quality assurance</p><h2>Acceptance begins with the specification.</h2><p class="lede">Agree on the checks that matter for your equipment, from dimensional fit to finish, testing and handover records.</p>{button('/quality/','Explore the quality approach','outline')}</div>
-<figure data-reveal><img src="/assets/v3/inspection.webp" alt="Concept visualisation of a machined stainless steel tube sheet under inspection" width="1050" height="700" loading="lazy"><figcaption>Tube sheet inspection</figcaption></figure></div>'''
+<figure data-vault-reveal="up"><img src="/assets/v3/inspection.webp" alt="Concept visualisation of a machined stainless steel tube sheet under inspection" width="1050" height="700" loading="lazy"><figcaption>Tube sheet inspection</figcaption></figure></div>'''
     body += f'<section class="band assurance-band"><div class="shell">{proof}</div></section>'
     body += section('Gallery','A closer look at the equipment.',cards([selected[1],selected[2]]),'light gallery-feature',button('/gallery/','Open equipment gallery','outline'))
     body += '<section class="band light"><div class="shell">'+quote_banner()+contact_block()+'</div></section>'

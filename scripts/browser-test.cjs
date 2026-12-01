@@ -141,7 +141,19 @@ async function run() {
   await page.locator('.header.is-scrolled').waitFor({state:'hidden'});
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   assert.equal(await page.locator('.hero h1').evaluate(heading => getComputedStyle(heading).animationName), 'intro');
+  await page.waitForFunction(() => window.gsap?.version === '3.15.1' &&
+    window.ScrollTrigger.getAll().some(effect => effect.trigger.matches('[data-vault-parallax]')));
+  const heroBox = await page.locator('.hero').boundingBox();
+  await page.mouse.move(heroBox.x + heroBox.width * .8,heroBox.y + heroBox.height * .5);
+  await page.waitForFunction(() => Math.abs(window.gsap.getProperty('.hero-art','xPercent')) > .2);
+  const reveal = page.locator('.proof-story [data-vault-reveal]');
+  assert.match(await reveal.evaluate(node => node.style.clipPath), /polygon/);
+  await reveal.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelector('.proof-story [data-vault-reveal]').style.clipPath === '');
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(() => window.ScrollTrigger.getAll().length === 0 &&
+    document.querySelector('.hero-art').style.transform === '');
+  await page.evaluate(() => scrollTo(0,0));
   await page.locator('.mega summary').focus();
   await page.keyboard.press('Enter');
   assert.equal(await page.locator('.mega-grid a').count(), 29);
@@ -149,6 +161,7 @@ async function run() {
   assert.equal(await page.locator('.mega summary').evaluate(el => el === document.activeElement), true);
 
   await page.goto(origin + '/products/');
+  assert.equal(await page.locator('script[src*="gsap-3.15.1"]').count(),0);
   await page.locator('.card img').evaluateAll(images => Promise.all(images.slice(0,3).map(image => image.decode())));
   const desktopPhoto = await page.locator('.card img').first().boundingBox();
   assert(desktopPhoto.width >= 600 && desktopPhoto.height >= 600);

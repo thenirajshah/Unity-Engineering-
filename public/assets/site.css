@@ -464,3 +464,41 @@ body [data-studio-section][data-studio-text] :is(.lede, .hero h1 em) { color: va
 body[data-studio-dark-text] :is(.header,.footer,.hero,.hero-facts,.industries-band,.assurance-band,.quote-band) { --muted: var(--studio-dark-text); }
 body[data-studio-link] main a:not(.btn):not(.card-image) { text-decoration-color: var(--accent); }
 body[data-studio-link] main a:not(.btn):not(.card-image):hover { text-decoration-thickness: 2px; }
+
+/* Unity homepage composition and GSAP Vault image reveal surfaces. */
+.home .hero {
+  position: relative;
+  isolation: isolate;
+  background-color: #111920;
+  background-image:
+    radial-gradient(ellipse at 76% 47%, #35414a80, transparent 51%),
+    linear-gradient(90deg, #a0adba0c 1px, transparent 1px),
+    linear-gradient(#a0adba0c 1px, transparent 1px);
+  background-size: auto, 48px 48px, 48px 48px;
+  border-bottom: 1px solid #3a4a54;
+}
+.home .hero-layout { grid-template-columns: minmax(0,1.04fr) minmax(0,1fr); gap: clamp(1.45rem,4vw,4.8rem); }
+.home .hero-copy { position: relative; z-index: 1; }
+.home .hero-location {
+  display: flex; align-items: center; gap: .58rem; margin: 0 0 .92rem;
+  font: 500 .76rem/1.45 var(--mono); text-transform: uppercase; letter-spacing: .095em; color: #d4dde2;
+}
+.home .hero-location::before { content: ''; flex: 0 0 1.2rem; height: 2px; background: var(--orange); }
+.home .hero-art {
+  position: relative; border: 1px solid #6e7e88; border-top: 2px solid var(--orange);
+  padding: clamp(.38rem,.7vw,.77rem) clamp(.38rem,.7vw,.77rem) 0; background: #202a33;
+  box-shadow: 0 17px 48px #080d13a3;
+}
+.home .hero-image { background-color: #e4e9ea; }
+.home .hero-art figcaption { border: 0; padding-inline: .35rem; color: #f3f5f5; }
+.home .hero-art figcaption a { gap: 1rem; min-height: 23px; }
+.home .stat-location a { color: #f3f5f5; text-decoration: none; display: inline-flex; align-items: center; gap: .5rem; }
+.home .stat-location a:hover { text-decoration: underline; }
+.home .stat-location a span { padding: 0; border: 0; }
+.home [data-vault-reveal] { overflow: hidden; }
+.home .process-story [data-vault-reveal] img, .home .proof-story [data-vault-reveal] img { display: block; }
+@media (max-width: 700px) {
+  .home .hero-layout { grid-template-columns: minmax(0,1fr); gap: 1.15rem; }
+  .home .hero-location { font-size: .68rem; margin-bottom: .7rem; }
+  .home .hero-art figcaption { padding-block: .58rem; }
+}
