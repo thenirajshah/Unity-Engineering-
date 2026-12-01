@@ -1,5 +1,7 @@
 """Separate the public Pages build from the administrator deployment."""
 from pathlib import Path
+import os
+import re
 import shutil
 
 PUBLIC_ORIGIN = 'https://unity-engineering.pages.dev'
@@ -18,6 +20,10 @@ def apply_deployment(dist, mode):
         shutil.copyfile('src/admin-moved.js', dist / 'admin/moved.js')
         updated = headers.read_text().replace("connect-src 'self' https://api.github.com", "connect-src 'self'")
         headers.write_text(updated.split('\n/admin/editor-data/*')[0])
+        redirects = dist / '_redirects'
+        old_files = sorted(file.name for file in Path('public/admin').iterdir() if file.suffix in {'.js', '.css'})
+        inactive = ''.join(f'/admin/{file} /admin/ 302\n' for file in old_files)
+        redirects.write_text(redirects.read_text() + inactive + '/admin/editor-data/* /admin/ 302\n')
         return
 
     # The builder needs local images, styles and page snapshots, but no public routes.
@@ -30,6 +36,9 @@ def apply_deployment(dist, mode):
             file.unlink()
     landing = dist / 'admin/index.html'
     document = landing.read_text().replace('<body>', f'<body data-studio-origin="{STUDIO_ORIGIN}">', 1)
+    revision = os.environ.get('CF_PAGES_COMMIT_SHA', '')
+    if re.fullmatch(r'[0-9a-f]{40}', revision):
+        document = document.replace('<meta charset="utf-8">', f'<meta charset="utf-8">\n<meta name="studio-revision" content="{revision}">', 1)
     document = document.replace('href="/" class="brand"', f'href="{PUBLIC_ORIGIN}/" class="brand"', 1)
     document = document.replace('href="/gallery/">View gallery', f'href="{PUBLIC_ORIGIN}/gallery/">View gallery', 1)
     landing.write_text(document)
